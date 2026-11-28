@@ -5,7 +5,7 @@
  * the 20 dice the GM accepts. Shared with the web page; the DOM is `online-client/diceTrayView.mts`.
  */
 import {
-  addDie, clampModifier, MAX_PER_DIE, removeDie, trayDiceCount, trayFormula, trayPoolByDie, type TrayDie, type TrayPool,
+  addDie, MAX_PER_DIE, removeDie, trayDiceCount, trayFormula, trayPoolByDie, type TrayDie, type TrayPool,
 } from '@atlas-vtt/shared/rules';
 import type { DiceSelection } from '@atlas-vtt/shared/rules';
 import { traySelection } from '../obsidian/onlineDice';
@@ -75,12 +75,22 @@ export class DiceTray {
     this.chosen = side;
   }
 
-  /** Moves the modifier by `delta`, within Atlas's ±20. */
-  step(delta: number): number {
-    this.bonus = clampModifier(this.bonus + delta);
+   /** Universal modifier limit: -999 to +999. */
+  setModifier(value: number): number {
+    if (!Number.isFinite(value)) return this.bonus;
+
+    this.bonus = Math.max(
+      -999,
+      Math.min(999, Math.trunc(value))
+    );
+
     return this.bonus;
   }
 
+  /** Moves the modifier within universal limits. */
+  step(delta: number): number {
+    return this.setModifier(this.bonus + delta);
+  }
   /** Atlas's formula, `2d6 + 1d20 + 3`; empty without dice. */
   formula(): string {
     return trayFormula(this.pool, this.bonus);
