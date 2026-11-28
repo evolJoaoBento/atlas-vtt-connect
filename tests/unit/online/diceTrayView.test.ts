@@ -55,7 +55,7 @@ describe('the join page dice tray', () => {
     roll.click();
     expect(t.rolls).toEqual([{ dice: { d20: 1 }, modifier: 2 }]);
     expect(t.view.tray.isEmpty()).toBe(true);
-    expect(t.root.querySelector('.tray-modifier-value')?.textContent).toBe('0');
+    expect(t.root.querySelector<HTMLInputElement>('.tray-modifier-value')?.value).toBe('0');
     expect(t.closed()).toBe(1);
   });
 

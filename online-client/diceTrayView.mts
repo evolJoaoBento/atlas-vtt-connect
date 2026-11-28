@@ -11,7 +11,7 @@ import {
 import type { AdvantageSide } from '../packages/atlas-host/src/sheets/sheets';
 import { DIE_ART } from '../src/app/online/page/dieArt';
 import { toolIconUrl } from '../src/app/online/page/toolIcons';
-import { MAX_MODIFIER, TRAY_DICE, type TrayDie } from '@atlas-vtt/shared/rules';
+import { TRAY_DICE, type TrayDie } from '@atlas-vtt/shared/rules';
 import type { DiceSelection } from '@atlas-vtt/shared/rules';
 import { iconElement } from './icons.mts';
 
@@ -24,6 +24,7 @@ export interface DiceTrayViewOptions {
 }
 
 const ROLL_WAIT_NOTE = "Couldn't send the roll. Wait a moment, or check your connection.";
+const MAX_MODIFIER = 999;
 
 function button(className: string, label: string): HTMLButtonElement {
   const element = document.createElement('button');
@@ -52,7 +53,7 @@ export class DiceTrayView {
   readonly tray = new DiceTray();
   private readonly dice = new Map<TrayDie, { face: HTMLButtonElement; count: HTMLElement; grip: HTMLButtonElement }>();
   private readonly formula: HTMLElement;
-  private readonly modifierValue: HTMLElement;
+  private readonly modifierValue: HTMLInputElement;
   private readonly decrease: HTMLButtonElement;
   private readonly increase: HTMLButtonElement;
   private readonly rollButton: HTMLButtonElement;
@@ -73,8 +74,19 @@ export class DiceTrayView {
     label.textContent = MODIFIER_LABEL;
     this.decrease = this.stepper('Decrease modifier', 'minus', -1);
     this.increase = this.stepper('Increase modifier', 'plus', 1);
-    this.modifierValue = document.createElement('span');
+    this.modifierValue = document.createElement('input');
+    this.modifierValue.type = 'number';
     this.modifierValue.className = 'tray-modifier-value';
+    this.modifierValue.min = '-999';
+    this.modifierValue.max = '999';
+    this.modifierValue.step = '1';
+    this.modifierValue.value = '0';
+    this.modifierValue.setAttribute('aria-label', MODIFIER_LABEL);
+
+    this.modifierValue.addEventListener('change', () => {
+      this.tray.setModifier(Number(this.modifierValue.value));
+      this.render();
+    });
     modifier.append(label, this.decrease, this.modifierValue, this.increase);
 
     // Normal, Advantage or Disadvantage, for the one d20 roll that can take a side; there but off for any other.
@@ -189,7 +201,7 @@ export class DiceTrayView {
       grip.disabled = held === 0;
     }
     const modifier = this.tray.modifier;
-    this.modifierValue.textContent = modifier > 0 ? `+${modifier}` : String(modifier);
+    this.modifierValue.value = String(modifier);
     this.decrease.disabled = modifier <= -MAX_MODIFIER;
     this.increase.disabled = modifier >= MAX_MODIFIER;
     const formula = this.tray.formula();
