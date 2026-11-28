@@ -81,8 +81,6 @@ export class DiceTrayView {
     this.modifierValue.max = '999';
     this.modifierValue.step = '1';
     this.modifierValue.value = '0';
-    this.modifierValue.style.width = '70px';
-    this.modifierValue.style.textAlign = 'center';
     this.modifierValue.setAttribute('aria-label', MODIFIER_LABEL);
 
     this.modifierValue.addEventListener('change', () => {
