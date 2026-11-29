@@ -138,8 +138,9 @@ async function shrunk(url: string, longest = MAX_IMAGE_PX): Promise<string | nul
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
     canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/webp', 0.85);
-  } catch {
-    return null;
+   } catch (error) {
+  console.warn('[Atlas Universal] Falha ao converter imagem:', error);
+  return null;
   }
 }
 
@@ -195,21 +196,103 @@ export interface TokenArt {
  * The card's header with the token's art at its right, as Atlas draws a stat block shown for a token
  * (`StatblockHeader`, `TokenPortrait`): the art the map shows, so the creature never looks different from its token.
  */
-function putTokenArt(app: App, root: Element, art: TokenArt): void {
+async function putTokenArt(app: App, root: Element, art: TokenArt): Promise<void> {
   const file = app.vault.getFileByPath(art.imagePath);
   const header = root.querySelector('.atlas-sb-header');
+
   if (!file || !header) return;
+
   const frame = header.querySelector<HTMLElement>(':scope > [data-block-id="header-token"]') ?? header.createDiv();
+
   frame.className = 'atlas-sb-item atlas-sb-item--fit';
-  const attributes = { 'data-type': 'image', 'data-block': 'image', 'data-prop': 'image', 'data-block-id': 'header-token', 'data-look': 'token' };
-  for (const [name, value] of Object.entries(attributes)) frame.setAttribute(name, value);
+
+  const attributes = {
+    'data-type': 'image',
+    'data-block': 'image',
+    'data-prop': 'image',
+    'data-block-id': 'header-token',
+    'data-look': 'token'
+  };
+
+  for (const [name, value] of Object.entries(attributes)) {
+    frame.setAttribute(name, value);
+  }
+
   const showRing = art.showRing !== false;
+
   frame.empty();
-  const portrait = frame.createDiv({ cls: ['atlas-token-portrait', ...(showRing ? [] : ['atlas-token-portrait--unframed']), 'atlas-sb-token-image'] });
-  portrait.createDiv({ cls: 'atlas-token-image-wrapper' }).createEl('img', { attr: { src: app.vault.getResourcePath(file), alt: '', draggable: 'false' } });
+
+  const portrait = frame.createDiv({
+    cls: [
+      'atlas-token-portrait',
+      ...(showRing ? [] : ['atlas-token-portrait--unframed']),
+      'atlas-sb-token-image'
+    ]
+  });
+
+  const wrapper = portrait.createDiv({
+    cls: 'atlas-token-image-wrapper'
+  });
+
+  try {
+    const mimeTypes: Record<string, string> = {
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      avif: 'image/avif',
+      bmp: 'image/bmp'
+    };
+
+    const mime = mimeTypes[file.extension.toLowerCase()];
+
+    if (!mime) {
+      throw new Error('Formato de imagem não suportado');
+    }
+
+    const binary = await app.vault.readBinary(file);
+    const blob = new Blob([binary], { type: mime });
+
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+
+      
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('Resultado de imagem inválido'));
+        }
+      };
+      reader.onerror = () => {
+        reject(new Error(reader.error?.message ?? 'Falha ao ler imagem'));
+      };
+
+
+      reader.readAsDataURL(blob);
+    });
+
+    wrapper.createEl('img', {
+      attr: {
+        src: dataUrl,
+        alt: '',
+        draggable: 'false'
+      }
+    });
+
+  } catch (error) {
+    console.warn('[Atlas Universal] Falha ao carregar retrato:', error);
+  }
+
   if (showRing) {
-    const ring = portrait.createDiv({ cls: 'atlas-token-ring' });
-    if (art.ringColor) ring.style.setProperty('--atlas-token-ring-color', art.ringColor);
+    const ring = portrait.createDiv({
+      cls: 'atlas-token-ring'
+    });
+
+    if (art.ringColor) {
+      ring.style.setProperty('--atlas-token-ring-color', art.ringColor);
+    }
   }
 }
 
@@ -230,7 +313,7 @@ export async function captureCard(app: App, notePath: string, art: TokenArt | nu
     if (!card) return null;
     container.querySelectorAll('.atlas-statblock-fence__bar').forEach((bar) => bar.remove());
     const root = container.firstElementChild ?? container;
-    if (art) putTokenArt(app, root, art);
+    if (art) await putTokenArt(app, root, art);
 
     const rolls: CardRoll[] = [];
     for (const link of Array.from(root.querySelectorAll<HTMLElement>('[data-formula]'))) {
