@@ -1,3 +1,4 @@
+
 // online-client/cardView.mts
 /**
  * Atlas's card of a token's stat block on the player's side (`sheetCards.ts`): its markup kept to what a card is made
@@ -70,26 +71,56 @@ const GUARD = `
 export function renderCard(host: HTMLElement, card: SheetCard, bind: CardRollBinder): void {
   const doc = host.ownerDocument;
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-  const style = host.ownerDocument.createElement('style');
-  style.textContent = `${safeCss(card.css)}\n${GUARD}`;
+
+  const css = `${safeCss(card.css)}\n${GUARD}`;
+  let fallbackStyle: HTMLStyleElement | null = null;
+
+  // Prefer constructable stylesheets where supported.
+  // Keep a fallback for environments without this API.
+  const Sheet = doc.defaultView?.CSSStyleSheet;
+
+  if (
+    Sheet &&
+    typeof Sheet.prototype.replaceSync === 'function' &&
+    'adoptedStyleSheets' in shadow
+  ) {
+    const sheet = new Sheet();
+    sheet.replaceSync(css);
+    shadow.adoptedStyleSheets = [sheet];
+  } else {
+    fallbackStyle = doc.createElement('style');
+    fallbackStyle.textContent = css;
+  }
+
   const html = host.ownerDocument.createElement('div');
   html.setAttribute('data-connect-html', '');
   html.className = doc.documentElement.className;
+
   const body = host.ownerDocument.createElement('div');
   body.setAttribute('data-connect-body', '');
   body.className = doc.body.className;
+
   // A page outside Obsidian names no theme: the one it is drawn in.
   if (!/\btheme-(?:dark|light)\b/.test(`${html.className} ${body.className}`)) {
     body.classList.add(doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'theme-dark' : 'theme-light');
   }
+
   const local = doc.defaultView?.getComputedStyle(doc.body);
+
   for (const [name, value] of Object.entries(card.variables)) {
     if (!/^--[\w-]+$/.test(name) || local?.getPropertyValue(name).trim()) continue;
     html.style.setProperty(name, safeCss(value));
   }
+
   body.append(sanitizeCardHtml(card.html, doc));
   html.append(body);
-  shadow.replaceChildren(style, html);
+
+  if (fallbackStyle) {
+    shadow.replaceChildren(fallbackStyle, html);
+  } else {
+    shadow.replaceChildren(html);
+  }
+
   for (const link of body.querySelectorAll<HTMLElement>('[data-connect-roll]')) {
     const index = Number.parseInt(link.dataset.connectRoll ?? '', 10);
     const roll = card.rolls[index];
