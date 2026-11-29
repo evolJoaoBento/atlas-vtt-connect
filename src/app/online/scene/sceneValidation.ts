@@ -231,7 +231,17 @@ function isPlayerDrawing(value: unknown): boolean {
     && (value.holes === undefined || (Array.isArray(value.holes) && value.holes.length <= SCENE_LIMITS.holes && value.holes.every((ring) => isPoints(ring, 3))))
     && (value.rotation === undefined || isNumber(value.rotation))
     && (value.layer === undefined || value.layer === 'map')
-    && (value.stack === undefined || isNumber(value.stack));
+    && (value.stack === undefined || isNumber(value.stack))
+    && (value.dash === undefined || value.dash === 'dashed' || value.dash === 'dotted')
+    && (value.ends === undefined || value.ends === 'end' || value.ends === 'both')
+    && (value.wall === undefined || isWall(value.wall, value.points));
+}
+
+/** A drawing painted on an upright face on Tabletop's board: a height for each of its points, and a normal that has a length. */
+function isWall(value: unknown, points: unknown): boolean {
+  if (!isFields(value) || !Array.isArray(points) || !Array.isArray(value.heights) || value.heights.length !== points.length) return false;
+  if (!value.heights.every(isNumber) || !isFields(value.normal) || !isNumber(value.normal.x) || !isNumber(value.normal.y)) return false;
+  return Math.hypot(value.normal.x, value.normal.y) > 1e-6;
 }
 
 function isPlayerWidget(value: unknown): boolean {

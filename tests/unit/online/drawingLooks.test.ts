@@ -23,6 +23,24 @@ describe("Atlas 0.16's drawings as players get them", () => {
     expect(['fill', 'holes', 'rotation'].filter((key) => key in old)).toEqual([]);
   });
 
+  it("a drawing Tabletop's board painted on a wall goes with each point's height and the face's normal, unsimplified; dashes and arrowheads go too", () => {
+    const up = [{ x: 10, y: 50 }, { x: 10, y: 50 }, { x: 10, y: 50 }, { x: 12, y: 50 }];
+    const wall = projectDrawingShape(stroke({ points: up, tabletop: { heights: [5, 20, 35, 36], normal: { x: 0, y: 2 } }, dash: 'dotted', ends: 'both' }))!;
+    expect(wall.points).toHaveLength(4);
+    expect(wall.wall).toEqual({ heights: [5, 20, 35, 36], normal: { x: 0, y: 1 } });
+    expect([wall.dash, wall.ends]).toEqual(['dotted', 'both']);
+    // Heights that no longer fit (Atlas's eraser cut it): a drawing like any other.
+    const cut = projectDrawingShape(stroke({ points: up, tabletop: { heights: [5, 20], normal: { x: 0, y: 1 } } }))!;
+    expect(cut.wall).toBeUndefined();
+    // A closed line has no arrowheads.
+    expect(projectDrawingShape(stroke({ ends: 'end' }))!.ends).toBeUndefined();
+    const drawing = { type: 'pen', order: 1, points: up, color: '#000000', width: 3, opacity: 1, icon: null };
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [1, 2, 3, 4], normal: { x: 0, y: 1 } }, dash: 'dashed', ends: 'end' } })).toBe(true);
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [1, 2], normal: { x: 0, y: 1 } } } })).toBe(false);
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [1, 2, 3, 4], normal: { x: 0, y: 0 } } } })).toBe(false);
+    expect(isDrawingRecords({ a: { ...drawing, dash: 'wavy' } })).toBe(false);
+  });
+
   it('a scene with them is well formed; a fill or holes that are none are refused', () => {
     const drawing = (more: Partial<PlayerDrawing> & Record<string, unknown>): PlayerDrawing => ({ type: 'rectangle', order: 1, points: square, color: '#000000', width: 0, opacity: 1, icon: null, ...more } as PlayerDrawing);
     expect(isDrawingRecords({ a: drawing({ fill: 'solid', holes: [hole] }), b: drawing({ type: 'icon', icon: 'pin', rotation: 45 }) })).toBe(true);

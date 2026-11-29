@@ -250,6 +250,16 @@ export interface PlayerDrawing {
   stack?: number;
   /** Atlas 0.16: on the map's own layer, under the grid and the tokens; absent: above the tokens. */
   layer?: 'map';
+  /** Atlas 0.19: its line dashed or dotted; absent: whole. */
+  dash?: 'dashed' | 'dotted';
+  /** Atlas 0.19: arrowheads at its end or at both ends (an open line); absent: none. */
+  ends?: 'end' | 'both';
+  /**
+   * Painted on an upright face on Tabletop's 3D board (a wall, a raised shape's side): each point's height above the
+   * floor and the way the face looks on the map (the record's `tabletop` field). Its points are then sent as they are,
+   * one height each; a 2D view draws it as Atlas does, a line along the foot of its face.
+   */
+  wall?: { heights: number[]; normal: ScenePoint };
 }
 
 export const PLAYER_WIDGET_TYPES = ['counter', 'clock', 'timer'] as const;

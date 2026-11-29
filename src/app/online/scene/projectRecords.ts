@@ -8,7 +8,7 @@ import { finiteOr, finiteOrNull, oneOf, positiveOr, positiveOrNull, textOr, text
 import type { Shows } from './FogCoverage';
 import { DEFAULT_FONT_SIZE, drawingBounds, textBounds } from './objectBounds';
 import {
-  PLAYER_DRAWING_TYPES, PLAYER_TEXT_ALIGNS, type PlayerDrawing, type PlayerFogOp, type PlayerText,
+  PLAYER_DRAWING_TYPES, PLAYER_TEXT_ALIGNS, type PlayerDrawing, type PlayerFogOp, type PlayerText, type ScenePoint,
 } from './sceneTypes';
 import { SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
 import { isSceneId } from './sceneValidation';
@@ -168,9 +168,35 @@ export function projectTexts(texts: Readonly<Record<string, TextElement>> | unde
   return projectRecord(texts, (text) => (hiddenFromPlayers(text) ? null : projectText(text, visible)));
 }
 
+/**
+ * A drawing Tabletop's board painted on an upright face: its points, unsimplified (each has its height), at most as many
+ * as a drawing may send (an even pick, its last kept), with their heights and the face's normal; null for any other, or
+ * one whose heights no longer fit its points (Atlas's own tools changed them), which goes as any drawing does.
+ */
+function wallDrawing(stroke: DrawingStroke): { points: ScenePoint[]; wall: { heights: number[]; normal: ScenePoint } } | null {
+  const raw = (stroke as { tabletop?: unknown }).tabletop;
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { heights, normal } = raw as { heights?: unknown; normal?: unknown };
+  const points = finitePoints(stroke.points);
+  if (!Array.isArray(stroke.points) || points.length !== stroke.points.length || points.length === 0) return null;
+  if (!Array.isArray(heights) || heights.length !== points.length || !heights.every((h) => typeof h === 'number' && Number.isFinite(h))) return null;
+  const n = normal as { x?: unknown; y?: unknown } | null;
+  if (typeof n !== 'object' || n === null || typeof n.x !== 'number' || typeof n.y !== 'number' || !Number.isFinite(n.x) || !Number.isFinite(n.y)) return null;
+  const length = Math.hypot(n.x, n.y);
+  if (!(length > 1e-6)) return null;
+  const step = Math.max(1, Math.ceil(points.length / SCENE_LIMITS.points));
+  const picked = points.map((_, index) => index).filter((index) => index % step === 0 || index === points.length - 1);
+  const tenth = (value: number): number => Math.round(value * 10) / 10;
+  return {
+    points: picked.map((index) => ({ x: tenth(points[index]!.x), y: tenth(points[index]!.y) })),
+    wall: { heights: picked.map((index) => tenth(heights[index] as number)), normal: { x: n.x / length, y: n.y / length } },
+  };
+}
+
 /** A drawing's shape with its points simplified; null without points. Fog is checked by the caller. */
 export function projectDrawingShape(stroke: DrawingStroke): PlayerDrawing | null {
-  const points = wirePoints(stroke.points);
+  const onWall = wallDrawing(stroke);
+  const points = onWall ? onWall.points : wirePoints(stroke.points);
   if (points.length === 0) return null;
   const type = oneOf(PLAYER_DRAWING_TYPES, stroke.type, 'pen');
   // Atlas 0.16: a closed drawing (it ends where it began) may be filled, with holes; its line may be none (width 0).
@@ -181,6 +207,7 @@ export function projectDrawingShape(stroke: DrawingStroke): PlayerDrawing | null
   const fill = closed && (record.fill === 'solid' || record.fill === 'soft') ? record.fill : undefined;
   const holes = fill && Array.isArray(record.holes) ? record.holes.slice(0, SCENE_LIMITS.holes).map((ring) => wirePoints(Array.isArray(ring) ? ring : [])).filter((ring) => ring.length >= 3) : [];
   const rotation = type === 'icon' ? finiteOr(record.rotation, 0) : 0;
+  const { dash, ends } = stroke as { dash?: unknown; ends?: unknown };
   return {
     type,
     order: finiteOr(stroke.timestamp, 0),
@@ -193,6 +220,9 @@ export function projectDrawingShape(stroke: DrawingStroke): PlayerDrawing | null
     ...(holes.length > 0 ? { holes } : {}),
     ...(rotation !== 0 ? { rotation: ((rotation % 360) + 360) % 360 } : {}),
     ...((stroke as { layer?: unknown }).layer === 'map' ? { layer: 'map' as const } : {}),
+    ...(type !== 'icon' && (dash === 'dashed' || dash === 'dotted') ? { dash } : {}),
+    ...(!closed && type !== 'icon' && (ends === 'end' || ends === 'both') ? { ends } : {}),
+    ...(onWall ? { wall: onWall.wall } : {}),
   };
 }
 
