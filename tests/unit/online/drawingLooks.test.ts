@@ -23,6 +23,16 @@ describe("Atlas 0.16's drawings as players get them", () => {
     expect(['fill', 'holes', 'rotation'].filter((key) => key in old)).toEqual([]);
   });
 
+  it("a drawing on a wall's top goes flat at its height; one on a door's leaf names its door", () => {
+    const line = [{ x: 10, y: 50 }, { x: 30, y: 50 }];
+    expect(projectDrawingShape(stroke({ points: line, tabletop: { heights: [80, 80], top: true } }))!.wall).toEqual({ heights: [80, 80], normal: { x: 0, y: 0 }, top: true });
+    expect(projectDrawingShape(stroke({ points: line, tabletop: { heights: [20, 30], normal: { x: 1, y: 0 }, door: 'door-1' } }))!.wall).toEqual({ heights: [20, 30], normal: { x: 1, y: 0 }, door: 'door-1' });
+    const drawing = { type: 'pen', order: 1, points: line, color: '#000000', width: 3, opacity: 1, icon: null };
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [80, 80], normal: { x: 0, y: 0 }, top: true } } })).toBe(true);
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [1, 2], normal: { x: 1, y: 0 }, door: 'door-1' } } })).toBe(true);
+    expect(isDrawingRecords({ a: { ...drawing, wall: { heights: [1, 2], normal: { x: 1, y: 0 }, door: 7 } } })).toBe(false);
+  });
+
   it("a drawing Tabletop's board painted on a wall goes with each point's height and the face's normal, unsimplified; dashes and arrowheads go too", () => {
     const up = [{ x: 10, y: 50 }, { x: 10, y: 50 }, { x: 10, y: 50 }, { x: 12, y: 50 }];
     const wall = projectDrawingShape(stroke({ points: up, tabletop: { heights: [5, 20, 35, 36], normal: { x: 0, y: 2 } }, dash: 'dotted', ends: 'both' }))!;

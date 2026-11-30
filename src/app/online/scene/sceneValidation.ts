@@ -241,6 +241,9 @@ function isPlayerDrawing(value: unknown): boolean {
 function isWall(value: unknown, points: unknown): boolean {
   if (!isFields(value) || !Array.isArray(points) || !Array.isArray(value.heights) || value.heights.length !== points.length) return false;
   if (!value.heights.every(isNumber) || !isFields(value.normal) || !isNumber(value.normal.x) || !isNumber(value.normal.y)) return false;
+  if (value.door !== undefined && !isText(value.door, SCENE_LIMITS.idLength)) return false;
+  // Flat on a wall's top: no face to look out of.
+  if (value.top !== undefined) return value.top === true && value.door === undefined;
   return Math.hypot(value.normal.x, value.normal.y) > 1e-6;
 }
 

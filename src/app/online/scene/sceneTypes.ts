@@ -259,7 +259,8 @@ export interface PlayerDrawing {
    * floor and the way the face looks on the map (the record's `tabletop` field). Its points are then sent as they are,
    * one height each; a 2D view draws it as Atlas does, a line along the foot of its face.
    */
-  wall?: { heights: number[]; normal: ScenePoint };
+  /** Flat on a wall's top (`top`, its normal none), or painted on a door's leaf where it stands shut (`door`, the door's id). */
+  wall?: { heights: number[]; normal: ScenePoint; top?: true; door?: string };
 }
 
 export const PLAYER_WIDGET_TYPES = ['counter', 'clock', 'timer'] as const;

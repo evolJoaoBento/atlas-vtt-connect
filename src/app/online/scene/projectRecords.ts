@@ -173,23 +173,29 @@ export function projectTexts(texts: Readonly<Record<string, TextElement>> | unde
  * as a drawing may send (an even pick, its last kept), with their heights and the face's normal; null for any other, or
  * one whose heights no longer fit its points (Atlas's own tools changed them), which goes as any drawing does.
  */
-function wallDrawing(stroke: DrawingStroke): { points: ScenePoint[]; wall: { heights: number[]; normal: ScenePoint } } | null {
+function wallDrawing(stroke: DrawingStroke): { points: ScenePoint[]; wall: NonNullable<PlayerDrawing['wall']> } | null {
   const raw = (stroke as { tabletop?: unknown }).tabletop;
   if (typeof raw !== 'object' || raw === null) return null;
   const { heights, normal } = raw as { heights?: unknown; normal?: unknown };
   const points = finitePoints(stroke.points);
   if (!Array.isArray(stroke.points) || points.length !== stroke.points.length || points.length === 0) return null;
   if (!Array.isArray(heights) || heights.length !== points.length || !heights.every((h) => typeof h === 'number' && Number.isFinite(h))) return null;
+  const step = Math.max(1, Math.ceil(points.length / SCENE_LIMITS.points));
+  const picked = points.map((_, index) => index).filter((index) => index % step === 0 || index === points.length - 1);
+  const tenth = (value: number): number => Math.round(value * 10) / 10;
+  const placed = picked.map((index) => ({ x: tenth(points[index]!.x), y: tenth(points[index]!.y) }));
+  const lifted = picked.map((index) => tenth(heights[index] as number));
+  // Flat on a wall's top, at its height: no face.
+  if ((raw as { top?: unknown }).top === true) return { points: placed, wall: { heights: lifted, normal: { x: 0, y: 0 }, top: true } };
   const n = normal as { x?: unknown; y?: unknown } | null;
   if (typeof n !== 'object' || n === null || typeof n.x !== 'number' || typeof n.y !== 'number' || !Number.isFinite(n.x) || !Number.isFinite(n.y)) return null;
   const length = Math.hypot(n.x, n.y);
   if (!(length > 1e-6)) return null;
-  const step = Math.max(1, Math.ceil(points.length / SCENE_LIMITS.points));
-  const picked = points.map((_, index) => index).filter((index) => index % step === 0 || index === points.length - 1);
-  const tenth = (value: number): number => Math.round(value * 10) / 10;
+  // Painted on a door's leaf: the door it turns with.
+  const door = (raw as { door?: unknown }).door;
   return {
-    points: picked.map((index) => ({ x: tenth(points[index]!.x), y: tenth(points[index]!.y) })),
-    wall: { heights: picked.map((index) => tenth(heights[index] as number)), normal: { x: n.x / length, y: n.y / length } },
+    points: placed,
+    wall: { heights: lifted, normal: { x: n.x / length, y: n.y / length }, ...(typeof door === 'string' && door !== '' && door.length <= SCENE_LIMITS.idLength && { door }) },
   };
 }
 
