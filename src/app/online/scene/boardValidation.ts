@@ -202,7 +202,8 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.ground === undefined || isGround(value.ground))
     && (value.zones === undefined || isList(value.zones, BOARD_ZONE_LIMITS.zones, isZone))
     && (value.openings === undefined || isList(value.openings, BOARD_OPENING_LIMITS.openings, isOpening))
-    && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor);
+    && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor)
+    && [lighting.exploredColor, lighting.unexploredColor].every((color) => color === undefined || (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)));
 }
 
 export function isBoardCamera(value: unknown): value is BoardCamera {

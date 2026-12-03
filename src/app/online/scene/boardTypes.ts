@@ -114,7 +114,14 @@ export interface BoardMaterialRecord {
 /** `solid`: tokens set on it stand on its top. `lift`: how high it stands, in grid squares. */
 export interface BoardPropRecord { id: string; asset: string; x: number; y: number; scale: number; turn: number; solid?: true; lift?: number }
 
-export interface BoardLighting { enabled: boolean; ambient: number; ambientColor: string | null }
+export interface BoardLighting {
+  enabled: boolean;
+  ambient: number;
+  ambientColor: string | null;
+  /** The scene's explored colour (a remembered place is tinted by it) and unexplored colour (what no token has seen is filled with it), as Atlas's lighting holds them; absent: white and black. */
+  exploredColor?: string;
+  unexploredColor?: string;
+}
 
 /** One of Atlas's light zones (`objects.lightZones`): an area with its own ambient light, later zones over earlier ones. */
 export interface BoardZoneRecord {

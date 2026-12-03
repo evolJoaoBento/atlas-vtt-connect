@@ -25,6 +25,8 @@ const str = (value: unknown): string | null => (typeof value === 'string' && val
 const items = (value: unknown): Raw[] => (isObj(value) ? Object.values(value).filter(isObj) : Array.isArray(value) ? value.filter(isObj) : []);
 const point = (raw: unknown): { x: number; y: number } | null =>
   (isObj(raw) && typeof raw.x === 'number' && typeof raw.y === 'number' && Number.isFinite(raw.x) && Number.isFinite(raw.y) ? { x: raw.x, y: raw.y } : null);
+/** A colour as `#rrggbb` (Atlas's colour fields), or null. */
+const hexColor = (value: unknown): string | null => (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null);
 const at = (x: number, y: number) => ({ x, y, width: 0, height: 0 });
 
 /** `visible` null: the lighting cannot be read (a closed frame), and players get nothing of the board. */
@@ -36,7 +38,10 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
     lights: [],
     props: [],
     materials: [],
-    lighting: { enabled: lighting.enabled === true, ambient: Math.min(1, Math.max(0, num(lighting.ambient, 0.1))), ambientColor: str(lighting.ambientColor) },
+    lighting: {
+      enabled: lighting.enabled === true, ambient: Math.min(1, Math.max(0, num(lighting.ambient, 0.1))), ambientColor: str(lighting.ambientColor),
+      ...(hexColor(lighting.exploredColor) && { exploredColor: hexColor(lighting.exploredColor)! }), ...(hexColor(lighting.unexploredColor) && { unexploredColor: hexColor(lighting.unexploredColor)! }),
+    },
     fogHeight: look?.fogHeight ?? null,
     wallThickness: look?.wallThickness ?? null,
     ...(look?.layerLook === 'solid' || look?.layerLook === 'faded' || look?.layerLook === 'transparent' ? { layerLook: look.layerLook } : {}),

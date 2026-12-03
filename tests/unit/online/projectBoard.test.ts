@@ -30,6 +30,18 @@ function state(walls: unknown[], lights: unknown[] = [], tokens: Record<string, 
   } as never;
 }
 
+describe('projectBoard: the scene explored and unexplored colours', () => {
+  const withLighting = (lighting: Record<string, unknown>) => ({ objects: { walls: {}, lights: {}, tokens: {} }, lighting }) as never;
+  it('are sent as the scene holds them, only where they are colours, and the check accepts them', () => {
+    const sent = projectBoard(withLighting({ enabled: true, ambient: 0.5, exploredColor: '#88aacc', unexploredColor: '#101010' }), 's1', all, {}, look, assets);
+    expect(sent.lighting).toEqual({ enabled: true, ambient: 0.5, ambientColor: null, exploredColor: '#88aacc', unexploredColor: '#101010' });
+    expect(isBoardExtras(sent)).toBe(true);
+    const bad = projectBoard(withLighting({ enabled: true, ambient: 0.5, exploredColor: 'red', unexploredColor: 7 }), 's1', all, {}, look, assets);
+    expect(bad.lighting).toEqual({ enabled: true, ambient: 0.5, ambientColor: null });
+    expect(isBoardExtras({ ...sent, lighting: { ...sent.lighting, exploredColor: 'red' } })).toBe(false);
+  });
+});
+
 describe('projectBoard', () => {
   it('a wall whose middle is under fog is not sent; one in view is, with its look', () => {
     const extras = projectBoard(state([wall('w1', 'solid', 0), wall('w2', 'solid', 600)]), 's1', leftHalf, {}, look, assets);
