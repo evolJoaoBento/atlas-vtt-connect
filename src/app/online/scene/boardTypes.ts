@@ -126,6 +126,14 @@ export interface BoardZoneRecord {
   ambientColor?: string;
 }
 
+/** One of Atlas's level surfaces of the level shown (`objects.levelSurfaces`): part of its floor drawn open to the level below, or floor again; later ones lie over earlier ones. */
+export interface BoardOpeningRecord {
+  /** Its corners in map pixels. */
+  polygon: Array<{ x: number; y: number }>;
+  /** True: open to the level below (a hole in the floor); false: floor, closing what lies under it. */
+  open: boolean;
+}
+
 /**
  * A scene stacked with the one shown (an elevation layer): its floor and the walls, doors, lights and props standing in it,
  * at its height and place. Never what is on it (tokens, pins, notes, fog). Materials are those of `BoardExtras.materials`.
@@ -287,6 +295,8 @@ export interface BoardExtras {
   ground?: BoardGround;
   /** The scene's light zones (where players see any of them), in Atlas's order; absent for none or from an older Connect. Sent with the first part only. */
   zones?: BoardZoneRecord[];
+  /** The openings in the floor of the level shown (where players see any of them), in Atlas's order; absent for none or from an older Connect. Sent with the first part only. */
+  openings?: BoardOpeningRecord[];
 }
 
 export interface BoardCamera {
@@ -319,6 +329,9 @@ export const BOARD_SHAPE_LIMITS = Object.freeze({ shapes: 200, corners: 512, hei
 
 /** The most light zones sent (Atlas's own limits: 64 zones of 64 corners). */
 export const BOARD_ZONE_LIMITS = Object.freeze({ zones: 64, corners: 64 });
+
+/** The most openings sent, and corners to each (Atlas's own limits for a level surface). */
+export const BOARD_OPENING_LIMITS = Object.freeze({ openings: 256, corners: 64 });
 
 export const BOARD_PART_LIMITS = Object.freeze({ walls: 1500, lights: 1000, props: 1000, materials: 200, maps: 8, parts: 64, text: 200 });
 

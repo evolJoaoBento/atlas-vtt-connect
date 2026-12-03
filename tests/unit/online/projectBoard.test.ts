@@ -510,4 +510,35 @@ describe('projectBoard', () => {
       expect(parts.slice(1).every((part) => part.zones === undefined)).toBe(true);
     });
   });
+
+  describe('openings in the floor', () => {
+    const surface = (id: string, x: number, open: boolean) => ({ id, kind: 'level-surface', level: 'upper', open, polygon: [{ x, y: 100 }, { x: x + 100, y: 100 }, { x: x + 100, y: 200 }, { x, y: 200 }] });
+    const withSurfaces = (list: unknown[]) => ({ objects: { walls: {}, lights: {}, tokens: {}, levelSurfaces: Object.fromEntries(list.map((one) => [(one as { id: string }).id, one])) }, lighting: { enabled: false, ambient: 1 } }) as never;
+
+    it('go with whether each is open or floor, in Atlas order, where players see any of them', () => {
+      const sent = projectBoard(withSurfaces([surface('a', 100, true), surface('b', 700, true), surface('c', 100, false)]), 's1', leftHalf, {}, look, assets);
+      expect(sent.openings).toEqual([
+        { polygon: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }], open: true },
+        { polygon: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }], open: false },
+      ]);
+      expect(isBoardExtras(sent)).toBe(true);
+    });
+
+    it('are not sent where the level has none that is open, and a bad one is refused by the check', () => {
+      expect(projectBoard(withSurfaces([]), 's1', all, {}, look, assets)).not.toHaveProperty('openings');
+      expect(projectBoard(withSurfaces([surface('a', 100, false)]), 's1', all, {}, look, assets)).not.toHaveProperty('openings');
+      const sent = projectBoard(withSurfaces([surface('a', 100, true)]), 's1', all, {}, look, assets);
+      expect(isBoardExtras({ ...sent, openings: [{ polygon: [{ x: 0, y: 0 }], open: true }] })).toBe(false);
+      expect(isBoardExtras({ ...sent, openings: [{ ...sent.openings![0], open: 'yes' }] })).toBe(false);
+    });
+
+    it('ride on the first part only', async () => {
+      const { boardParts } = await import('../../../src/app/online/scene/BoardSender');
+      const sent = projectBoard(withSurfaces([surface('a', 100, true)]), 's1', all, {}, look, assets);
+      const parts = boardParts({ ...sent, walls: Array.from({ length: 5000 }, (_, k) => ({ id: `w${k}`, type: 'solid' as const, p1: { x: 0, y: k }, p2: { x: 70, y: k } })) as never });
+      expect(parts.length).toBeGreaterThan(1);
+      expect(parts[0]!.openings).toHaveLength(1);
+      expect(parts.slice(1).every((part) => part.openings === undefined)).toBe(true);
+    });
+  });
 });
