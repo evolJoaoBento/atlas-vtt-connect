@@ -1,7 +1,7 @@
 {
   "name": "atlas-vtt-tabletop",
   "version": "1.9.0",
-  "commit": "796adfc8c2e4a4bff7ac31baa1b67e35f2968609",
-  "dirty": false,
-  "built": "2026-12-03T00:32:57.476Z"
+  "commit": "533cff1c04c1ba18f43d29c5f213e4e56e17747c",
+  "dirty": true,
+  "built": "2026-12-03T23:21:27.469Z"
 }
