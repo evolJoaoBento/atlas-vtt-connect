@@ -40,11 +40,11 @@ export interface LightingScene {
   /** The scene's explored memory as saved (a PNG data URL), and the count of edits made to it. */
   exploredMask?: string | null | undefined;
   /** The saved memories of the levels after the first, by level id (the first level's is `exploredMask`). */
-  exploredMasks?: Readonly<Record<string, string>> | undefined;
+  exploredMasks?: unknown;
   exploredEdits?: number | undefined;
   /** The scene's levels, and the one the view shows (an unset or unknown one reads as the first, as Atlas's `viewedLevelId`). */
-  levels?: readonly { readonly id: string }[] | undefined;
-  viewedLevel?: string | null | undefined;
+  levels?: unknown;
+  viewedLevel?: unknown;
   lighting: { enabled: boolean; exploredMemory?: boolean | undefined };
   objects: { tokens: Record<string, unknown>; fog?: unknown; walls?: unknown; rooms?: unknown; lights?: unknown };
 }
@@ -171,10 +171,10 @@ function memoryIsIn(controller: Controller): boolean {
  * first level's must not stand in for the others'.
  */
 function exploredOfLevel(state: LightingScene): { level: string | null; mask: string | null } {
-  const levels = state.levels;
-  if (!Array.isArray(levels) || levels.length < 2) return { level: null, mask: typeof state.exploredMask === 'string' ? state.exploredMask : null };
-  const level = levels.some((each) => each.id === state.viewedLevel) ? (state.viewedLevel as string) : levels[0]!.id;
-  const saved = level === levels[0]!.id ? state.exploredMask : state.exploredMasks?.[level];
+  const levels = Array.isArray(state.levels) ? (state.levels as unknown[]).flatMap((each) => (isObject(each) && typeof each.id === 'string' ? [each.id] : [])) : [];
+  if (levels.length < 2) return { level: null, mask: typeof state.exploredMask === 'string' ? state.exploredMask : null };
+  const level = typeof state.viewedLevel === 'string' && levels.includes(state.viewedLevel) ? state.viewedLevel : levels[0]!;
+  const saved = level === levels[0] ? state.exploredMask : field(state.exploredMasks, level);
   return { level, mask: typeof saved === 'string' ? saved : null };
 }
 
