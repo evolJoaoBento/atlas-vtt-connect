@@ -60,7 +60,8 @@ function newOverOld(raw: Service): Record<string, Member> {
     }
     if (name === 'onboarding') {
       const all = call('getAllSettings');
-      return isRecord(all) ? all.onboarding : undefined;
+      // No tours on a service that cannot say: as if the GM were done with them.
+      return isRecord(all) && isRecord(all.onboarding) ? all.onboarding : { enabled: false, completed: {}, tokenImported: true };
     }
     if (name === 'hotkeys') return {};
     return call(ROWS[name]?.get);

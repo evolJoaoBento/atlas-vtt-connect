@@ -17,7 +17,7 @@ function service022() {
 describe('withSettingsCompat', () => {
   it('answers the old names of a 0.22 service from get and set', () => {
     const atlas = service022();
-    const settings = withSettingsCompat(atlas) as Record<string, (...args: unknown[]) => unknown>;
+    const settings = withSettingsCompat(atlas) as unknown as Record<string, (...args: unknown[]) => unknown>;
     expect(settings.getLocalPlayerViewSettings!()).toEqual({ showGrid: true });
     expect(settings.getDragDistance!()).toBe('combat');
     expect(settings.getDiceLook!()).toEqual({ colour: 'red', font: 'plain' });
