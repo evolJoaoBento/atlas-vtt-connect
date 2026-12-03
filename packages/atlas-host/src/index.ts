@@ -14,7 +14,7 @@ export {
 } from './spellMeasure';
 export { atlasMapSize } from './lighting/mapSize';
 export { playerVisibilityApi, type LightingScene, type LightingView, type PlayerVisibilityDeps } from './lighting/playerVisibility';
-export type { Disposer, LightingApi, Perception, PlayerVisibility, PlayerVisibilityOptions } from './lighting/types';
+export type { BelowVisibility, Disposer, LightingApi, Perception, PlayerVisibility, PlayerVisibilityOptions } from './lighting/types';
 // The one sheet model (pure: a page imports `./sheets/sheets` and `./sheets/sheetCards` by path) and its reader.
 export {
   ABILITY_NAMES, ADVANTAGE_SIDES, advantageSide, buildSheet, isSheetRollRef, isTokenSheets, mayHaveAdvantage, modifierOf, rollableName, sheetColor,

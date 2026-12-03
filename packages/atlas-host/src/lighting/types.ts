@@ -20,13 +20,28 @@ export type PlayerVisibility =
     readonly darkness: { readonly cellSize: number; readonly cols: number; readonly rows: number; readonly shown: Uint8Array };
     /** The window shows explored memory where no token sees. */
     readonly showsExplored: boolean;
+    /**
+     * Only when asked for (`withBelow`): what players are shown of the levels below through the openings of this level, as Atlas's
+     * own levels below work it out. A level not listed shows nothing.
+     */
+    readonly below?: BelowVisibility;
   };
+
+/** What players are shown of the levels below a view, through its openings. */
+export interface BelowVisibility {
+  /** Per level id: where its ground is shown, cell by cell as `darkness`: shown through an opening, in sight and light, and not under its fog. */
+  readonly levels: Readonly<Record<string, { readonly cellSize: number; readonly cols: number; readonly rows: number; readonly shown: Uint8Array }>>;
+  /** By token id: how the tokens of those levels are perceived (not listed: unseen). Fog, roofs and hidden tokens are in it. */
+  readonly tokens: Readonly<Record<string, Perception>>;
+}
 
 export interface PlayerVisibilityOptions {
   /** The map's long side holds at most this many cells (16–1024, default 384). */
   maxCellsPerSide?: number;
   /** Only this token's sight (a point of view): the map is shown where it sees, and nowhere else. */
   onlyToken?: string;
+  /** Also answer for the levels below the view through its openings (`below`); off unless asked, and never for `onlyToken`. */
+  withBelow?: boolean;
 }
 
 export interface LightingApi {
