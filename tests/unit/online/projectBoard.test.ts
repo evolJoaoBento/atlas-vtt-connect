@@ -479,4 +479,35 @@ describe('projectBoard', () => {
       expect(projectBoard(state([], [{ ...glow, area: undefined }]), 's1', leftHalf, {}, look, assets).lights[0]).not.toHaveProperty('area');
     });
   });
+
+  describe('light zones', () => {
+    const zone = (id: string, x: number, ambient: number, extra: Record<string, unknown> = {}) => ({ id, kind: 'light-zone', polygon: [{ x, y: 100 }, { x: x + 100, y: 100 }, { x: x + 100, y: 200 }, { x, y: 200 }], ambient, ...extra });
+    const withZones = (zones: unknown[], lighting: Record<string, unknown> = { enabled: true, ambient: 0.8, ambientColor: null }) => ({ objects: { walls: {}, lights: {}, tokens: {}, lightZones: Object.fromEntries(zones.map((z) => [(z as { id: string }).id, z])) }, lighting }) as never;
+
+    it('go with their light, in Atlas order, where players see any of them', () => {
+      const sent = projectBoard(withZones([zone('a', 100, 0.2), zone('b', 700, 0.1), zone('c', 400, 0.5, { ambientColor: '#ff0000' })]), 's1', leftHalf, {}, look, assets);
+      expect(sent.zones).toEqual([
+        { polygon: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }], ambient: 0.2 },
+        { polygon: [{ x: 400, y: 100 }, { x: 500, y: 100 }, { x: 500, y: 200 }, { x: 400, y: 200 }], ambient: 0.5, ambientColor: '#ff0000' },
+      ]);
+      expect(isBoardExtras(sent)).toBe(true);
+    });
+
+    it('are not sent with no zones, or in a scene whose lighting is off, and a bad one is refused by the check', () => {
+      expect(projectBoard(withZones([]), 's1', all, {}, look, assets)).not.toHaveProperty('zones');
+      expect(projectBoard(withZones([zone('a', 100, 0.2)], { enabled: false, ambient: 0.8 }), 's1', all, {}, look, assets)).not.toHaveProperty('zones');
+      const sent = projectBoard(withZones([zone('a', 100, 0.2)]), 's1', all, {}, look, assets);
+      expect(isBoardExtras({ ...sent, zones: [{ polygon: [{ x: 0, y: 0 }], ambient: 0.2 }] })).toBe(false);
+      expect(isBoardExtras({ ...sent, zones: [{ ...sent.zones![0], ambient: 3 }] })).toBe(false);
+    });
+
+    it('ride on the first part only', async () => {
+      const { boardParts } = await import('../../../src/app/online/scene/BoardSender');
+      const sent = projectBoard(withZones([zone('a', 100, 0.2)]), 's1', all, {}, look, assets);
+      const parts = boardParts({ ...sent, walls: Array.from({ length: 5000 }, (_, k) => ({ id: `w${k}`, type: 'solid' as const, p1: { x: 0, y: k }, p2: { x: 70, y: k } })) });
+      expect(parts.length).toBeGreaterThan(1);
+      expect(parts[0]!.zones).toHaveLength(1);
+      expect(parts.slice(1).every((part) => part.zones === undefined)).toBe(true);
+    });
+  });
 });

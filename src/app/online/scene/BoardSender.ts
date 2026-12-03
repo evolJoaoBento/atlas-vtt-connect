@@ -36,10 +36,10 @@ export const BOARD_PART_BYTES = 180 * 1024;
 export function boardParts(extras: BoardExtras): BoardExtras[] {
   // The layers, the water, the AR table, the ground and the materials ride on the first part; the shapes fill the parts
   // after the props, as walls do (each part's own are joined again: `mergeBoardExtras`).
-  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, ...whole } = extras;
+  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, zones: _zones, ...whole } = extras;
   const empty = (first: boolean): BoardExtras => ({
     ...whole, ...(first && extras.layers ? { layers: extras.layers } : {}), ...(first && extras.water ? { water: extras.water } : {}), ...(first && extras.arTable ? { arTable: extras.arTable } : {}),
-    ...(first && extras.ground ? { ground: extras.ground } : {}),
+    ...(first && extras.ground ? { ground: extras.ground } : {}), ...(first && extras.zones ? { zones: extras.zones } : {}),
     walls: [], lights: [], props: [], materials: first ? extras.materials.slice(0, BOARD_PART_LIMITS.materials) : [],
   });
   const size = (value: unknown): number => JSON.stringify(value).length + 1;

@@ -2,7 +2,7 @@
  * Checks for the board messages (`boardTypes.ts`). Shared with the web player page, so it imports only wire files.
  * Ids that assignment treats specially are refused, as for the scene.
  */
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
 import { isSceneId } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
@@ -116,6 +116,10 @@ function isShape(value: unknown): boolean {
   return value.sides === undefined || value.sides === true || isSceneId(value.sides);
 }
 
+const isZone = (value: unknown): boolean => isFields(value) && isNumber(value.ambient) && value.ambient >= 0 && value.ambient <= 1
+  && Array.isArray(value.polygon) && value.polygon.length >= 3 && value.polygon.length <= BOARD_ZONE_LIMITS.corners && value.polygon.every((c) => isFields(c) && isNumber(c.x) && isNumber(c.y) && Math.abs(c.x) < 1e7 && Math.abs(c.y) < 1e7)
+  && (value.ambientColor === undefined || (typeof value.ambientColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.ambientColor)));
+
 /** A scene's (or a layer's) shapes: a list within the limits, all of it within `longest` as text. */
 const isShapes = (value: unknown, longest: number): boolean => isList(value, BOARD_SHAPE_LIMITS.shapes, isShape) && JSON.stringify(value).length <= longest;
 
@@ -193,6 +197,7 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.arTable === undefined || isArTable(value.arTable))
     && (value.shapes === undefined || isShapes(value.shapes, BOARD_SHAPE_LIMITS.bytes))
     && (value.ground === undefined || isGround(value.ground))
+    && (value.zones === undefined || isList(value.zones, BOARD_ZONE_LIMITS.zones, isZone))
     && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor);
 }
 

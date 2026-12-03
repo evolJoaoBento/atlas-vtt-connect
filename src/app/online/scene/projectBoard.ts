@@ -7,7 +7,7 @@
  * shapes of the level shown go where players see any of them; the ground round the map always (it shows nothing of it).
  */
 import type { Shows } from './FogCoverage';
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord } from './boardTypes';
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
@@ -15,7 +15,7 @@ import { isSceneId } from './sceneValidation';
 type Raw = Record<string, unknown>;
 
 export interface BoardInput {
-  objects?: { walls?: unknown; lights?: unknown; tokens?: unknown } | null;
+  objects?: { walls?: unknown; lights?: unknown; tokens?: unknown; lightZones?: unknown } | null;
   lighting?: unknown;
 }
 
@@ -88,6 +88,21 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
   const ground = groundOf(look?.ground, material, assets);
   if (ground) extras.ground = ground;
   extras.materials = [...new Map([...materialIds.values()].filter((entry): entry is BoardMaterialRecord => entry !== null).map((entry) => [entry.id, entry])).values()];
+  // The light zones where players see any of the zone (a corner or its middle): only their light shows, as the scene's own lights do.
+  if (extras.lighting.enabled) {
+    const zones: BoardZoneRecord[] = [];
+    for (const raw of items(objects.lightZones)) {
+      if (zones.length >= BOARD_ZONE_LIMITS.zones) break;
+      const corners = Array.isArray(raw.polygon) ? raw.polygon.map(point) : [];
+      if (corners.length < 3 || corners.length > BOARD_ZONE_LIMITS.corners || corners.some((c) => c === null) || typeof raw.ambient !== 'number' || !Number.isFinite(raw.ambient)) continue;
+      const polygon = corners as Array<{ x: number; y: number }>;
+      const middle = { x: polygon.reduce((s, c) => s + c.x, 0) / polygon.length, y: polygon.reduce((s, c) => s + c.y, 0) / polygon.length };
+      if (!visible.shows(at(middle.x, middle.y)) && !polygon.some((c) => visible.shows(at(c.x, c.y)))) continue;
+      const tint = typeof raw.ambientColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.ambientColor) ? raw.ambientColor : null;
+      zones.push({ polygon, ambient: Math.min(1, Math.max(0, raw.ambient)), ...(tint ? { ambientColor: tint } : {}) });
+    }
+    if (zones.length > 0) extras.zones = zones;
+  }
   for (const raw of items(objects.lights)) {
     // Only a light players could find: switched on, and standing where they see.
     const where = point(raw);

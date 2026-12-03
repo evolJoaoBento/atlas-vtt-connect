@@ -116,6 +116,16 @@ export interface BoardPropRecord { id: string; asset: string; x: number; y: numb
 
 export interface BoardLighting { enabled: boolean; ambient: number; ambientColor: string | null }
 
+/** One of Atlas's light zones (`objects.lightZones`): an area with its own ambient light, later zones over earlier ones. */
+export interface BoardZoneRecord {
+  /** Its corners in map pixels. */
+  polygon: Array<{ x: number; y: number }>;
+  /** 0 (pitch black) to 1 (daylight). */
+  ambient: number;
+  /** The tint of that light; absent: the scene's. */
+  ambientColor?: string;
+}
+
 /**
  * A scene stacked with the one shown (an elevation layer): its floor and the walls, doors, lights and props standing in it,
  * at its height and place. Never what is on it (tokens, pins, notes, fog). Materials are those of `BoardExtras.materials`.
@@ -275,6 +285,8 @@ export interface BoardExtras {
   shapes?: BoardShapeRecord[];
   /** The ground round the map; absent: the map on its table, as before. Sent with the first part only. */
   ground?: BoardGround;
+  /** The scene's light zones (where players see any of them), in Atlas's order; absent for none or from an older Connect. Sent with the first part only. */
+  zones?: BoardZoneRecord[];
 }
 
 export interface BoardCamera {
@@ -304,6 +316,9 @@ export const BOARD_PAINTED_LIMITS = Object.freeze({ patterns: 4, materials: 4, b
  * scene's (or a layer's) shapes as JSON (a shape that would pass it is left out).
  */
 export const BOARD_SHAPE_LIMITS = Object.freeze({ shapes: 200, corners: 512, height: 1000, bytes: 100 * 1024, layerBytes: 40 * 1024 });
+
+/** The most light zones sent (Atlas's own limits: 64 zones of 64 corners). */
+export const BOARD_ZONE_LIMITS = Object.freeze({ zones: 64, corners: 64 });
 
 export const BOARD_PART_LIMITS = Object.freeze({ walls: 1500, lights: 1000, props: 1000, materials: 200, maps: 8, parts: 64, text: 200 });
 
