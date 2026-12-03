@@ -100,6 +100,20 @@ describe('explored memory on a stock Atlas', () => {
       expect(t.follower.read(input({ edits: 1, mask: 'mask-new', mapPath: 'other' }))).toBeNull();
     });
 
+    it('treats the level the view shows as its own memory: another level shows nothing of the last one until it settles', async () => {
+      const t = setup();
+      t.follower.read(input({ level: 'a' }));
+      t.tick(EXPLORED_SETTLE_MS + 30);
+      t.follower.read(input({ level: 'a' }));
+      t.resolvers[0]!(t.memory);
+      await Promise.resolve();
+      expect(t.follower.read(input({ level: 'a' }))).toBe(t.memory);
+      expect(t.follower.read(input({ level: 'b', mask: 'mask-b' }))).toBeNull();
+      t.tick(EXPLORED_SETTLE_MS + 30);
+      expect(t.follower.read(input({ level: 'b', mask: 'mask-b' }))).toBeNull();
+      expect(t.decoded).toEqual(['mask-a', 'mask-b']);
+    });
+
     it('shows nothing where the scene keeps no memory or the engine\'s memory is not in, and starts over when it is', async () => {
       const t = setup();
       t.follower.read(input());

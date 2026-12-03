@@ -43,6 +43,8 @@ export interface ExploredInput {
   /** The engine's memory holds the scene's mask and was not lost with a graphics context. */
   isMemory: boolean;
   mask: string | null;
+  /** The level the mask is of (null: a scene without levels): another level is another memory, as another map is. */
+  level?: string | null;
   /** The store's count of explored edits (undo and redo move it too). */
   edits: number;
   mapPath: string | null;
@@ -58,6 +60,7 @@ export class ExploredFollower {
   private image: ExploredImage | null = null;
   private edits: number | null = null;
   private mapPath: string | null = null;
+  private level: string | null = null;
   /** When memory may last have been taken out. */
   private changedAt = -Infinity;
   private timer: number | null = null;
@@ -73,9 +76,11 @@ export class ExploredFollower {
   read(input: ExploredInput): ExploredImage | null {
     const now = this.now();
     // The first look is also a change: an erase just before it may not have been saved yet.
-    if (this.edits === null || input.edits !== this.edits || input.mapPath !== this.mapPath) this.forget(now);
+    const level = input.level ?? null;
+    if (this.edits === null || input.edits !== this.edits || input.mapPath !== this.mapPath || level !== this.level) this.forget(now);
     this.edits = input.edits;
     this.mapPath = input.mapPath;
+    this.level = level;
     if (!input.keeps || !input.isMemory) {
       // Not the memory the window shows now: what was decoded stands in for nothing when it is again.
       this.mask = null;
