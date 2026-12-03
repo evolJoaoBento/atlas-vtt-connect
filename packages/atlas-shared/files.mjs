@@ -1,6 +1,6 @@
 // The stock Atlas VTT files copied verbatim into packages/atlas-shared/src/app, relative to Atlas's src/app.
 // To add one: list it here, run `npm run sync:shared -- --atlas <checkout>`, and export what is needed from src/index.ts.
-export const ATLAS_TAG = '0.21.3';
+export const ATLAS_TAG = '0.22.0';
 export const FILES = [
   // Atlas 0.16's reader of drawings and texts: what is drawn, what is hidden from players, what is passed over.
   'annotations/annotationFit.ts',
@@ -68,6 +68,8 @@ export const FILES = [
   'types/initiativeTypes.ts',
   'types/pinIconPaths.ts',
   'types/pinIcons.ts',
+  // Atlas 0.22: pinIconPaths.ts reads its icons from the widget icon paths at run time.
+  'types/widgetIcons.ts',
   'types/sceneLevelTypes.ts',
   'utils/guards.ts',
   'utils/hexColor.ts',

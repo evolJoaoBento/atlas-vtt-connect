@@ -33,6 +33,7 @@ import { claimHostWhileHosting } from './hostClaim';
 import { stockLasersApi } from './stockLasers/stockLasers';
 import { stockTokensApi } from './stockTokens/stockTokens';
 import { stockUi } from './stockUi/stockUi';
+import { withSettingsCompat } from './settingsCompat';
 
 export const STOCK_API_VERSION = '1.0.0';
 
@@ -143,7 +144,8 @@ function isStockPlugin(plugin: unknown): plugin is StockPlugin & Plugin {
 /** Whether `plugin` is a stock Atlas whose internals this shim can read (it has no API of its own). */
 export function canShimStockAtlas(plugin: unknown): boolean {
   if (!isStockPlugin(plugin)) return false;
-  const { presentedScene, settingsService } = plugin;
+  const { presentedScene } = plugin;
+  const settingsService = isObj(plugin.settingsService) ? withSettingsCompat(plugin.settingsService) : undefined;
   return isObj(presentedScene) && typeof presentedScene.get === 'function' && typeof presentedScene.onChange === 'function' && typeof presentedScene.showElsewhere === 'function'
     && isObj(settingsService) && typeof settingsService.getLocalPlayerViewSettings === 'function' && typeof settingsService.onChange === 'function';
 }
@@ -702,7 +704,7 @@ export function stockAtlasApi(app: App, atlasPlugin: StockPlugin): AtlasApi {
       const disposers = new Set<Disposer>();
       const events = new Events();
       const presented = atlasPlugin.presentedScene as StockPresentedScene;
-      const service = atlasPlugin.settingsService as StockSettings;
+      const service = withSettingsCompat(atlasPlugin.settingsService as StockSettings);
       disposers.add(watchViews(app, events));
       // Online play needs Atlas's map view: a tab still deferred since Obsidian started is loaded when hosting starts and
       // when a player comes in, and Start online session then makes sure a scene is presented.
