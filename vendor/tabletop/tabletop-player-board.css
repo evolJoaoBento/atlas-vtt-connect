@@ -351,6 +351,36 @@
   pointer-events: none;
 }
 
+/* Show toolbar on hover (Atlas 0.21's setting, copied from its chrome-auto-hide.scss: this stylesheet carries it because the
+   board's bars have their own classes and an older Atlas has no such rules). While the row says `data-chrome-auto-hide`, the
+   toolbar with the tool bars above it, and the shortcuts bar, show only near the pointer (`data-near`, set by
+   src/board/toolbarAutoHide.ts) or for a moment after a tool change (`data-peek`, the toolbar and its bars). A bar with a menu open
+   stays (not a tool's own button, which stays open for as long as its bars show). Motion is opacity, translate and scale only; `visibility` takes a hidden bar out of hit testing and the tab order. */
+@media (any-hover: hover) {
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide] {
+    --tabletop-chrome-spring: linear(0, .108, .253, .408, .558, .691, .803, .891, .958, 1.004, 1.033, 1.05, 1.056, 1.055, 1.05, 1.043, 1.035, 1.026, 1.019, 1.012, 1.007, 1.003, 1, .999, 1);
+    --tabletop-chrome-out: cubic-bezier(.23, 1, .32, 1);
+  }
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide] :is(.atlas-tabletop-toolbar, .atlas-tabletop-help-bar, .atlas-tabletop-chrome-bar) {
+    transition: opacity .14s var(--tabletop-chrome-out) var(--atlas-chrome-delay, 0ms), translate .32s var(--tabletop-chrome-spring) var(--atlas-chrome-delay, 0ms), scale .32s var(--tabletop-chrome-spring) var(--atlas-chrome-delay, 0ms), visibility 0s linear var(--atlas-chrome-delay, 0ms);
+    transform-origin: 50% 100%;
+  }
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide] .atlas-tabletop-help-bar { --atlas-chrome-delay: 24ms; }
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide]:not(:has(.atlas-tabletop-toolbar :is([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open']), > .atlas-tabletop-chrome-bar :is([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open']))) :is(.atlas-tabletop-toolbar, .atlas-tabletop-chrome-bar):not([data-near], [data-peek]),
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide] .atlas-tabletop-help-bar:not([data-near], [data-peek]):not(:has([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open'])) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .18s var(--tabletop-chrome-out) .16s, translate .18s var(--tabletop-chrome-out) .16s, scale .18s var(--tabletop-chrome-out) .16s, visibility 0s linear .34s;
+  }
+}
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide]:not(:has(.atlas-tabletop-toolbar :is([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open']), > .atlas-tabletop-chrome-bar :is([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open']))) :is(.atlas-tabletop-toolbar, .atlas-tabletop-chrome-bar):not([data-near], [data-peek]),
+  .atlas-tabletop-toolbar-row[data-chrome-auto-hide] .atlas-tabletop-help-bar:not([data-near], [data-peek]):not(:has([aria-expanded='true']:not([data-toolbar-id='fog'], [data-toolbar-id='water'], [data-toolbar-id='measure'], [data-toolbar-id='lighting']), [data-state='open'])) {
+    translate: 0 8px;
+    scale: .97;
+  }
+}
+
 /* While a cutscene is made the bars cover the toolbar: it is taken away, not left clickable under them. */
 .tabletop-authoring .atlas-tabletop-toolbar-row { visibility: hidden; }
 /* Cinematic mode: the toolbar stays above the bars and the fade (the cinema layer is 200); the palette sits above both. */
