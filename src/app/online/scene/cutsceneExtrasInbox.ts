@@ -4,11 +4,12 @@
  */
 import type { BoardExtras } from './boardTypes';
 
-/** The parts of one extras put together: the first part's fields, with every part's walls, lights and props. */
+/** The parts of one extras put together: the first part's fields, with every part's walls, lights, props and shapes, and the levels below (a part of their own). */
 export function mergeBoardExtras(first: BoardExtras, rest: readonly BoardExtras[]): BoardExtras {
   return rest.reduce<BoardExtras>((sum, next) => ({
     ...sum, walls: [...sum.walls, ...next.walls], lights: [...sum.lights, ...next.lights], props: [...sum.props, ...next.props],
     ...(sum.shapes || next.shapes ? { shapes: [...(sum.shapes ?? []), ...(next.shapes ?? [])] } : {}),
+    ...(sum.below || next.below ? { below: sum.below ?? next.below } : {}),
   }), first);
 }
 

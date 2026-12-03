@@ -11,6 +11,7 @@ import { SightWait } from './goLive';
 import type { LightingFrame } from './lightingFrame';
 import { projectForPlayers, visibleShows } from './projectForPlayers';
 import { projectBoard } from './projectBoard';
+import { belowContextOf } from './projectBelow';
 import type { BoardExtras } from './boardTypes';
 import type { FogCoverage } from './FogCoverage';
 import { createProjectionMemo } from './projectRecords';
@@ -343,7 +344,7 @@ export class SceneSlot {
     const board = this.host.options.board;
     // Under the curtain players are sent no walls, lights or props either.
     const next = board?.available() && this.host.rules().curtain !== true
-      ? projectBoard(snapshot, this.sceneId, visibleShows(snapshot, { lighting, coverage, mapSize: snapshot.mapSize }), scene.tokens, board.lookFor(this.mapPath), this.host.options.assets)
+      ? projectBoard(snapshot, this.sceneId, visibleShows(snapshot, { lighting, coverage, mapSize: snapshot.mapSize }), scene.tokens, board.lookFor(this.mapPath), this.host.options.assets, belowContextOf(snapshot, lighting))
       : null;
     const text = JSON.stringify(next);
     this.boardChanged = text !== this.boardText;

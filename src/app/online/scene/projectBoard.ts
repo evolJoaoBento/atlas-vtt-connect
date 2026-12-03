@@ -11,6 +11,7 @@ import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
+import { belowLooks, projectBelow, type BelowContext } from './projectBelow';
 
 type Raw = Record<string, unknown>;
 
@@ -30,7 +31,7 @@ const hexColor = (value: unknown): string | null => (typeof value === 'string' &
 const at = (x: number, y: number) => ({ x, y, width: 0, height: 0 });
 
 /** `visible` null: the lighting cannot be read (a closed frame), and players get nothing of the board. */
-export function projectBoard(state: BoardInput, sceneId: string, visible: Shows | null, sentTokens: Readonly<Record<string, unknown>>, look: BoardLook | null, assets: Pick<AssetIds, 'idFor'>): BoardExtras {
+export function projectBoard(state: BoardInput, sceneId: string, visible: Shows | null, sentTokens: Readonly<Record<string, unknown>>, look: BoardLook | null, assets: Pick<AssetIds, 'idFor'>, below: BelowContext | null = null): BoardExtras {
   const lighting = isObj(state.lighting) ? state.lighting : {};
   const extras: BoardExtras = {
     sceneId,
@@ -62,14 +63,17 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
     if (wall) extras.walls.push(wall);
   }
   // The scenes stacked with this one: their form, never what is on them. A layer whose floor is not hashed yet waits for it.
+  // Where the reader answers for the levels below, they are not here: they go in `below`, for the cells players are shown.
   const layers: BoardLayerRecord[] = [];
   let layerBytes = 0;
-  for (const [index, layer] of (look?.layers ?? []).slice(0, BOARD_LAYER_LIMITS.layers).entries()) {
-    const record = projectLayer(layer, `layer-${index + 1}`, assets, (id) => {
-      if (!id) return null;
-      if (!materialIds.has(id)) materialIds.set(id, materialOf(layer.materials.find((entry) => entry.id === id), assets));
-      return materialIds.get(id)?.id ?? null;
-    });
+  const apart = below ? belowLooks(below, look) : new Set<BoardLayerLook>();
+  const layerOf = (layer: BoardLayerLook, id: string): BoardLayerRecord | null => projectLayer(layer, id, assets, (materialId) => {
+    if (!materialId) return null;
+    if (!materialIds.has(materialId)) materialIds.set(materialId, materialOf(layer.materials.find((entry) => entry.id === materialId), assets));
+    return materialIds.get(materialId)?.id ?? null;
+  });
+  for (const [index, layer] of (look?.layers ?? []).filter((one) => !apart.has(one)).slice(0, BOARD_LAYER_LIMITS.layers).entries()) {
+    const record = layerOf(layer, `layer-${index + 1}`);
     if (!record) continue;
     let kept: BoardLayerRecord = record;
     let weight = JSON.stringify(kept).length + 1;
@@ -84,6 +88,8 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
     layers.push(kept);
   }
   if (layers.length > 0) extras.layers = layers;
+  const levelsBelow = below ? projectBelow(below, look, assets, layerOf) : null;
+  if (levelsBelow) extras.below = levelsBelow;
   const water = waterOf(look?.water, BOARD_WATER_LIMITS.scene);
   if (water) extras.water = water;
   // The raised shapes of the level shown: one goes where players see any corner of it, or its middle.

@@ -12,7 +12,7 @@
  * `scenes`, `bundles` and `collections` (sharing notes and maps, per-collection rules).
  */
 import { tabletopBoardViews } from './tabletopMinis';
-import { backgroundOfLevel, levelHeld, objectsOnLevel, shownLevel } from './stockLevels';
+import { backgroundOfLevel, hasLevels, levelHeld, objectsOnLevel, shownLevel } from './stockLevels';
 import { effectiveAlignment } from '../app/online/scene/mapPlacement';
 import { normalizePath, TFile, type App, type Plugin } from 'obsidian';
 import type {
@@ -232,6 +232,8 @@ function snapshot(view: StockView, presented: StockPresentedScene | null, level?
     initiativeTrackerOpen: state.initiativeTrackerOpen,
     lighting: state.lighting,
     ...(state.tokenSettings ? { tokenSettings: state.tokenSettings } : {}),
+    // The levels besides the one shown, for what players are shown through its openings (`projectBelow`): the records of every level, by reference; the tokens of the levels below never go as they are.
+    ...(hasLevels(state.levels) ? { levelStack: Object.freeze({ levels: state.levels, viewed: shownLevel(state.levels, viewed), surfaces: (state.objects as { levelSurfaces?: unknown }).levelSurfaces, tokens: state.objects.tokens }) } : {}),
   });
 }
 
@@ -257,6 +259,8 @@ function snapshotSlice(view: StockView, presented: StockPresentedScene | null): 
     (s.objects as { rooms?: unknown }).rooms,
     // Atlas 0.10's water, lava and acid: map art players are sent.
     (s.objects as { liquids?: unknown }).liquids,
+    // The zones' light and the level surfaces: Tabletop's 3D board shows players their light and the openings.
+    (s.objects as { lightZones?: unknown }).lightZones, (s.objects as { levelSurfaces?: unknown }).levelSurfaces,
     s.levels, s.viewedLevel, s.levelAlignments];
 }
 

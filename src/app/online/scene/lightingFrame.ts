@@ -14,6 +14,15 @@ export interface DarknessGrid {
   dark: Uint8Array;
 }
 
+/**
+ * What Atlas's reader answers for the levels below the view through its openings (`withBelow`): per level id the cells where players are
+ * shown its ground, and how the tokens of those levels are perceived. Only an answer that holds together is kept (`LiveLighting`).
+ */
+export interface BelowAnswer {
+  levels: Readonly<Record<string, { readonly cellSize: number; readonly cols: number; readonly rows: number; readonly shown: Uint8Array }>>;
+  tokens: Readonly<Record<string, 'seen' | 'sensed'>>;
+}
+
 /** What a lit scene adds to the projection: which tokens players see, and the darkness over the map. */
 export interface LightingFrame {
   /** Whether players see the token, by the player window's own rule; a token they only sense is not seen. */
@@ -28,6 +37,11 @@ export interface LightingFrame {
   shows(bounds: WorldBounds): boolean;
   /** Set when the view's lighting could not be read: nothing but the dark map is sent (`closedFrame`). */
   closed?: boolean;
+  /**
+   * Atlas's answer for the levels below the shown one, where it gave one; absent from the closed and open frames, and from an Atlas that
+   * does not answer for them: nothing is then shown below.
+   */
+  below?: BelowAnswer;
   /**
    * Set when Atlas says lighting hides nothing (`unlit`) on a scene saved lit (dynamic lighting off): the
    * projection is then exactly the unlit one (`OPEN_FRAME`). Only Atlas's own answer gives it.

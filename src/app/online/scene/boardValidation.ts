@@ -2,7 +2,7 @@
  * Checks for the board messages (`boardTypes.ts`). Shared with the web player page, so it imports only wire files.
  * Ids that assignment treats specially are refused, as for the scene.
  */
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
 import { isSceneId } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
@@ -123,6 +123,46 @@ const isZone = (value: unknown): boolean => isFields(value) && isNumber(value.am
 const isOpening = (value: unknown): boolean => isFields(value) && typeof value.open === 'boolean'
   && Array.isArray(value.polygon) && value.polygon.length >= 3 && value.polygon.length <= BOARD_OPENING_LIMITS.corners && value.polygon.every((c) => isFields(c) && isNumber(c.x) && isNumber(c.y) && Math.abs(c.x) < 1e7 && Math.abs(c.y) < 1e7);
 
+const isColor = (value: unknown): boolean => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+
+/** The cells of a level below: a grid within the limits, its runs text within its limit and making exactly the cells of the grid. */
+function isCells(value: unknown): boolean {
+  if (!isFields(value) || !isNumber(value.cellSize) || value.cellSize <= 0 || !Number.isInteger(value.cols) || !Number.isInteger(value.rows)) return false;
+  const { cols, rows, runs } = value as { cols: number; rows: number; runs: unknown };
+  if (cols < 1 || rows < 1 || cols > BOARD_BELOW_LIMITS.side || rows > BOARD_BELOW_LIMITS.side || cols * rows > BOARD_BELOW_LIMITS.cells) return false;
+  return typeof runs === 'string' && runs.length <= BOARD_BELOW_LIMITS.runs && unpackCells({ cellSize: 1, cols, rows, runs }) !== null;
+}
+
+function isBelowToken(value: unknown, levels: ReadonlySet<string>): boolean {
+  return isFields(value) && isSceneId(value.id) && isSceneId(value.level) && levels.has(value.level)
+    && isNumber(value.x) && isNumber(value.y) && Math.abs(value.x) < 1e7 && Math.abs(value.y) < 1e7
+    && isNumber(value.size) && value.size > 0 && value.size <= 100 && isNumber(value.rotation)
+    && isNullable(isSceneId)(value.image) && isNullable(isColor)(value.ring);
+}
+
+function isBelowLevel(value: unknown): boolean {
+  if (!isFields(value) || !isSceneId(value.id)) return false;
+  if (value.sees !== undefined && !isList(value.sees, BOARD_BELOW_LIMITS.levels, isSceneId)) return false;
+  if (value.openArt !== undefined && value.openArt !== false) return false;
+  if (value.cells !== undefined && !isCells(value.cells)) return false;
+  // A floor is sent only for a level that has ground shown, and is that level's own.
+  if (value.layer !== undefined && !(value.cells !== undefined && isLayer(value.layer) && (value.layer as Fields).level === value.id)) return false;
+  return value.openings === undefined || isList(value.openings, BOARD_OPENING_LIMITS.openings, isOpening);
+}
+
+/** What players are shown of the levels below: the stack as Atlas keeps it, at most two levels with ground shown, tokens of those, all within its bytes. */
+function isBelow(value: unknown): boolean {
+  if (!isFields(value) || !isSceneId(value.shown) || !isList(value.levels, BOARD_BELOW_LIMITS.levels, isBelowLevel) || !isList(value.tokens, BOARD_BELOW_LIMITS.tokens, () => true)) return false;
+  const levels = value.levels as Fields[];
+  const ids = new Set(levels.map((level) => level.id as string));
+  if (levels.length < 2 || ids.size !== levels.length || levels[levels.length - 1]!.id !== value.shown) return false;
+  // The level shown has no floor of its own here: it is the board's.
+  if (levels[levels.length - 1]!.cells !== undefined || levels[levels.length - 1]!.layer !== undefined) return false;
+  if (levels.filter((level) => level.cells !== undefined).length > BOARD_BELOW_LIMITS.shown) return false;
+  const shown = new Set(levels.filter((level) => level.cells !== undefined).map((level) => level.id as string));
+  return (value.tokens as unknown[]).every((token) => isBelowToken(token, shown)) && JSON.stringify(value).length <= BOARD_BELOW_LIMITS.bytes;
+}
+
 /** A scene's (or a layer's) shapes: a list within the limits, all of it within `longest` as text. */
 const isShapes = (value: unknown, longest: number): boolean => isList(value, BOARD_SHAPE_LIMITS.shapes, isShape) && JSON.stringify(value).length <= longest;
 
@@ -177,7 +217,7 @@ function isFit(value: unknown): boolean {
 }
 
 function isLayer(value: unknown): boolean {
-  if (!isFields(value) || !isSceneId(value.id) || !isNumber(value.elevation) || !isSceneId(value.image)) return false;
+  if (!isFields(value) || !isSceneId(value.id) || !isNumber(value.elevation) || !isSceneId(value.image) || (value.level !== undefined && !isSceneId(value.level))) return false;
   const { stands, grid } = value;
   return isFields(stands) && isNumber(stands.x) && isNumber(stands.y) && isNumber(stands.turn)
     && isFields(grid) && isNumber(grid.size) && grid.size > 0 && isNumber(grid.offsetX) && isNumber(grid.offsetY) && (grid.mapStretch === undefined || isFit(grid.mapStretch))
@@ -202,6 +242,7 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.ground === undefined || isGround(value.ground))
     && (value.zones === undefined || isList(value.zones, BOARD_ZONE_LIMITS.zones, isZone))
     && (value.openings === undefined || isList(value.openings, BOARD_OPENING_LIMITS.openings, isOpening))
+    && (value.below === undefined || isBelow(value.below))
     && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor)
     && [lighting.exploredColor, lighting.unexploredColor].every((color) => color === undefined || (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)));
 }

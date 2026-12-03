@@ -5,14 +5,17 @@
  * darkness over the map (`darknessFog`). Atlas works the picture out, throttles the darkness (it may lag
  * tokens by up to 200 ms) and answers `pending` whenever it cannot tell; this turns its answer into a frame.
  */
-import type { Disposer, LightingApi, PlayerVisibility } from '@atlas-vtt/api-types';
-import { closedFrame, rasterFrame, type DarknessGrid, type LightingFrame, type RasterFrame } from './lightingFrame';
+import type { Disposer, LightingApi, PlayerVisibility, PlayerVisibilityOptions } from '@atlas-vtt/api-types';
+import { closedFrame, rasterFrame, type BelowAnswer, type DarknessGrid, type LightingFrame, type RasterFrame } from './lightingFrame';
 import type { MapSize } from './sceneTypes';
 
 /** Far more cells than Atlas ever answers with (at most 1024 a side): a grid past it is not read, and the frame closes. */
 const MAX_CELLS = 1 << 22;
 
 type ReadyVisibility = Extract<PlayerVisibility, { status: 'ready' }>;
+
+/** Atlas's reader also answers for the levels below the view where it is asked to (`withBelow`, later than the API's own types); one that is not asked answers as before. */
+const WITH_BELOW = { withBelow: true } as unknown as PlayerVisibilityOptions;
 
 interface Built {
   cols: number;
@@ -40,7 +43,7 @@ export class LiveLighting {
    * the map, nothing is seen (`closedFrame`).
    */
   frame(map: MapSize): LightingFrame | null {
-    const visibility = this.visibility();
+    const visibility = this.visibility(true);
     if (visibility.status === 'unlit') return null;
     const raster = visibility.status === 'ready' ? this.rasterOf(visibility, map) : null;
     if (visibility.status !== 'ready' || !raster) {
@@ -48,14 +51,15 @@ export class LiveLighting {
       return closedFrame(map);
     }
     const { tokens } = visibility;
+    const below = belowOf((visibility as { below?: unknown }).below);
     // Tokens never wait: they follow the window's perception at every projection; a token only sensed is not seen.
-    return { seen: (tokenId) => Object.hasOwn(tokens, tokenId) && tokens[tokenId] === 'seen', darkness: raster.darkness, shows: raster.shows };
+    return { seen: (tokenId) => Object.hasOwn(tokens, tokenId) && tokens[tokenId] === 'seen', darkness: raster.darkness, shows: raster.shows, ...(below ? { below } : {}) };
   }
 
   /** Atlas's answer; an answer that cannot be had is not known, and unknown is dark (ruling L4). */
-  private visibility(): PlayerVisibility {
+  private visibility(withBelow = false): PlayerVisibility {
     try {
-      return this.lighting.playerVisibility(this.viewId);
+      return withBelow ? this.lighting.playerVisibility(this.viewId, WITH_BELOW) : this.lighting.playerVisibility(this.viewId);
     } catch (error) {
       console.error('[Atlas VTT Connect] Could not read what players see:', error);
       return { status: 'pending' };
@@ -106,6 +110,31 @@ function darkGrid(cols: number, rows: number, cellSize: number, shown: Uint8Arra
     for (let col = 0; col < cols; col++) if (shown[row * cols + col] === 1) dark[row * allCols + col] = 0;
   }
   return { cols: allCols, rows: allRows, cellSize, dark };
+}
+
+/**
+ * The reader's answer for the levels below as this projection takes it: each level's grid whole (cells as many as its sides say, within
+ * the limit), each token's perception one of the two it knows. An answer with any part that does not hold together is none.
+ */
+function belowOf(value: unknown): BelowAnswer | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { levels, tokens } = value as { levels?: unknown; tokens?: unknown };
+  if (typeof levels !== 'object' || levels === null || typeof tokens !== 'object' || tokens === null) return null;
+  const kept: Record<string, BelowAnswer['levels'][string]> = {};
+  for (const [id, level] of Object.entries(levels)) {
+    if (id === '__proto__') return null;
+    const { cellSize, cols, rows, shown } = (level ?? {}) as Record<string, unknown>;
+    if (typeof cellSize !== 'number' || !(cellSize > 0) || !Number.isFinite(cellSize) || !Number.isInteger(cols) || !Number.isInteger(rows) || (cols as number) < 1 || (rows as number) < 1) return null;
+    if ((cols as number) * (rows as number) > MAX_CELLS || !(shown instanceof Uint8Array) || shown.length !== (cols as number) * (rows as number)) return null;
+    kept[id] = { cellSize, cols: cols as number, rows: rows as number, shown: shown.slice() };
+  }
+  const perceived: Record<string, 'seen' | 'sensed'> = {};
+  for (const [id, perception] of Object.entries(tokens as Record<string, unknown>)) {
+    if (id === '__proto__') return null;
+    if (perception !== 'seen' && perception !== 'sensed') return null;
+    perceived[id] = perception;
+  }
+  return { levels: kept, tokens: perceived };
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {

@@ -120,7 +120,17 @@ export function sliceOf(snapshot: SceneSnapshot): Slice {
     (snapshot.objects as { pins?: unknown }).pins,
     // And its token settings: the instance badges and ring size players see follow them.
     (snapshot as { tokenSettings?: unknown }).tokenSettings,
+    // The zones' light and the openings of the level shown (`projectBoard`), and the levels below it (a stock Atlas's snapshot carries them).
+    (snapshot.objects as { lightZones?: unknown }).lightZones, (snapshot.objects as { levelSurfaces?: unknown }).levelSurfaces,
+    ...levelStackSlice((snapshot as { levelStack?: unknown }).levelStack),
   ];
+}
+
+/** The parts of a snapshot's `levelStack` a change of which is a change of the board (each by reference). */
+function levelStackSlice(stack: unknown): unknown[] {
+  if (typeof stack !== 'object' || stack === null) return [undefined, undefined, undefined, undefined];
+  const { levels, viewed, surfaces, tokens } = stack as Record<string, unknown>;
+  return [levels, viewed, surfaces, tokens];
 }
 
 export function sameSlice(a: Slice, b: Slice): boolean {

@@ -70,6 +70,8 @@ export interface SceneSession {
  */
 /** A scene stacked with the map (Tabletop's `boardLook(...).layers`): vault paths, which become asset ids. */
 export interface BoardLayerLook {
+  /** The Atlas level this layer is (a scene with levels); absent from an older Tabletop. */
+  level?: string;
   elevation: number;
   stands: { x: number; y: number; turn: number };
   image: string;
