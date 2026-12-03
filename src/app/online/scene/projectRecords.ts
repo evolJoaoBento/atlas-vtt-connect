@@ -11,6 +11,7 @@ import {
   PLAYER_DRAWING_TYPES, PLAYER_TEXT_ALIGNS, type PlayerDrawing, type PlayerFogOp, type PlayerText, type ScenePoint,
 } from './sceneTypes';
 import { SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
+import { pieceHeights } from './wallPieces';
 import { isSceneId } from './sceneValidation';
 import { finitePoints, wirePoints } from './simplifyPoints';
 import { annotationOrder } from '../../../../packages/atlas-shared/src/index';
@@ -171,20 +172,29 @@ export function projectTexts(texts: Readonly<Record<string, TextElement>> | unde
 /**
  * A drawing Tabletop's board painted on an upright face: its points, unsimplified (each has its height), at most as many
  * as a drawing may send (an even pick, its last kept), with their heights and the face's normal; null for any other, or
- * one whose heights no longer fit its points (Atlas's own tools changed them), which goes as any drawing does.
+ * one whose heights no longer fit its points and cannot be made to (Atlas's own tools changed them), which goes as any drawing
+ * does; a piece Atlas's eraser cut from one has its heights worked out again (`wallPieces.ts`).
  */
 function wallDrawing(stroke: DrawingStroke): { points: ScenePoint[]; wall: NonNullable<PlayerDrawing['wall']> } | null {
   const raw = (stroke as { tabletop?: unknown }).tabletop;
   if (typeof raw !== 'object' || raw === null) return null;
-  const { heights, normal } = raw as { heights?: unknown; normal?: unknown };
+  const { normal } = raw as { heights?: unknown; normal?: unknown };
+  const rawHeights = (raw as { heights?: unknown }).heights;
   const points = finitePoints(stroke.points);
   if (!Array.isArray(stroke.points) || points.length !== stroke.points.length || points.length === 0) return null;
-  if (!Array.isArray(heights) || heights.length !== points.length || !heights.every((h) => typeof h === 'number' && Number.isFinite(h))) return null;
+  if (!Array.isArray(rawHeights) || !rawHeights.every((h) => typeof h === 'number' && Number.isFinite(h))) return null;
+  let heights: number[] = rawHeights as number[];
+  // Heights that no longer fit the points: a piece Atlas's eraser cut from the drawing, put back on its wall (`wallPieces.ts`).
+  if (heights.length !== points.length) {
+    const piece = (raw as { top?: unknown }).top === true ? null : pieceHeights(points, raw as { normal?: unknown; along?: unknown }, heights);
+    if (!piece) return null;
+    heights = piece;
+  }
   const step = Math.max(1, Math.ceil(points.length / SCENE_LIMITS.points));
   const picked = points.map((_, index) => index).filter((index) => index % step === 0 || index === points.length - 1);
   const tenth = (value: number): number => Math.round(value * 10) / 10;
   const placed = picked.map((index) => ({ x: tenth(points[index]!.x), y: tenth(points[index]!.y) }));
-  const lifted = picked.map((index) => tenth(heights[index] as number));
+  const lifted = picked.map((index) => tenth(heights[index]!));
   // Flat on a wall's top, at its height: no face.
   if ((raw as { top?: unknown }).top === true) return { points: placed, wall: { heights: lifted, normal: { x: 0, y: 0 }, top: true } };
   const n = normal as { x?: unknown; y?: unknown } | null;
