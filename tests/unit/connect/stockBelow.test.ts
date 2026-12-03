@@ -23,6 +23,7 @@ interface BelowOptions {
   rule?: Partial<{ index: number; sight: unknown; ambient: unknown; reaches: unknown }>;
   perception?: Record<string, string>;
   withoutPerception?: boolean;
+  roof?: (p: { x: number; y: number }) => boolean;
 }
 
 const BRIGHT = { ambient: 1 };
@@ -35,6 +36,7 @@ function belowView(options: BelowOptions = {}) {
   const level = {
     ready: () => options.ready ?? true,
     belowSight: () => ({ stack, index: 1, sight: SEES_ALL, ambient: BRIGHT, reaches: [], ...options.rule }),
+    roofCovers: (p: { x: number; y: number }) => options.roof?.(p) ?? false,
     fogCoverage: () => (options.fog === undefined ? { covers: () => false } : options.fog),
   };
   const renderer = lit.controller!.renderer;
@@ -80,6 +82,12 @@ describe('the levels below on a stock Atlas', () => {
   it('hides what the level\'s committed fog covers', () => {
     const answer = ask(belowView({ fog: { covers: (p: { x: number; y: number }) => p.x < 240 } }));
     const down = answer.below!.levels.down!;
+    expect(at(down, 180, 240)).toBe(0);
+    expect(at(down, 300, 240)).toBe(1);
+  });
+
+  it('hides the cells a roof of the level covers', () => {
+    const down = ask(belowView({ roof: (p) => p.x < 240 })).below!.levels.down!;
     expect(at(down, 180, 240)).toBe(0);
     expect(at(down, 300, 240)).toBe(1);
   });

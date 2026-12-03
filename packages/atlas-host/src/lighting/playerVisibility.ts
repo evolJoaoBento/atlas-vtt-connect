@@ -194,15 +194,15 @@ interface BelowRule {
 }
 
 /** The levels below the view draws through its openings (`LevelsBelow`, private like the rest the reader reaches for): the stack and each ready level. */
-function belowLevelsOf(controller: Controller): { stack: LevelStack; levels: Array<{ id: string; rule: BelowRule; fog: { covers(point: Point): boolean } }> } | null {
+function belowLevelsOf(controller: Controller): { stack: LevelStack; levels: Array<{ id: string; rule: BelowRule; fog: { covers(point: Point): boolean }; roofed: (point: Point) => boolean }> } | null {
   const below = field(field(controller.renderer, 'view'), 'levelsBelow');
   if (!isObject(below) || typeof below.currentStack !== 'function') return null;
   const stack = readStack((below.currentStack as () => unknown).call(below));
   const map = below.levels;
   if (!stack || !stack.box || !(map instanceof Map)) return null;
-  const levels: Array<{ id: string; rule: BelowRule; fog: { covers(point: Point): boolean } }> = [];
+  const levels: Array<{ id: string; rule: BelowRule; fog: { covers(point: Point): boolean }; roofed: (point: Point) => boolean }> = [];
   for (const [id, level] of map as Map<unknown, unknown>) {
-    if (typeof id !== 'string' || !isObject(level) || typeof level.ready !== 'function' || typeof level.belowSight !== 'function' || typeof level.fogCoverage !== 'function') continue;
+    if (typeof id !== 'string' || !isObject(level) || typeof level.ready !== 'function' || typeof level.belowSight !== 'function' || typeof level.fogCoverage !== 'function' || typeof level.roofCovers !== 'function') continue;
     if (!(level.ready as () => unknown).call(level)) continue;
     const rule = (level.belowSight as (stack: LevelStack) => unknown).call(level, stack);
     const fog = (level.fogCoverage as () => unknown).call(level);
@@ -212,7 +212,7 @@ function belowLevelsOf(controller: Controller): { stack: LevelStack; levels: Arr
     const ambient = readAmbient(rule.ambient);
     const reaches = readReaches(rule.reaches);
     if (!sight || !ambient || !reaches) continue;
-    levels.push({ id, rule: { index: rule.index, sight, ambient, reaches }, fog: fog as { covers(point: Point): boolean } });
+    levels.push({ id, rule: { index: rule.index, sight, ambient, reaches }, fog: fog as { covers(point: Point): boolean }, roofed: (point) => (level.roofCovers as (point: Point) => unknown).call(level, point) !== false });
   }
   return { stack, levels };
 }
@@ -292,7 +292,7 @@ export function playerVisibilityApi(deps: PlayerVisibilityDeps): LightingApi {
    * What players are shown of the levels below through the view's openings: Atlas's own answers (the level's sight below, its light, its
    * committed fog, the stack that says where each level shows) laid on the same cells as the view's own. A level's cell shows only where the
    * stack shows that level at every sample of it, the level's sight and light show the map there, and its fog does not cover it. The explored
-   * memory of a level below and roofs are left out: that shows less, never more. Null where Atlas's answers cannot be read.
+   * memory of a level below is left out: that shows less, never more. A roof over a cell's centre hides the cell. Null where Atlas's answers cannot be read.
    */
   const belowOf = (view: LightingView, controller: Controller, state: LightingScene, cells: number, map: MapSize): BelowVisibility | null => {
     const read = belowLevelsOf(controller);
@@ -301,7 +301,7 @@ export function playerVisibilityApi(deps: PlayerVisibilityDeps): LightingApi {
     const perceive = (perceiveFn as () => unknown).call(controller.renderer);
     if (typeof perceive !== 'function') return null;
     const levels: Record<string, { cellSize: number; cols: number; rows: number; shown: Uint8Array }> = {};
-    for (const { id, rule, fog } of read.levels) {
+    for (const { id, rule, fog, roofed } of read.levels) {
       const key = `${view.viewId}:${cells}:below:${id}`;
       const inputs = [rule.sight, rule.ambient, rule.reaches, read.stack, fog, map.width, map.height, rule.index];
       let kept = belowKept.get(key);
@@ -328,8 +328,16 @@ export function playerVisibilityApi(deps: PlayerVisibilityDeps): LightingApi {
         belowKept.set(key, kept);
         if (belowKept.size > KEPT_RASTERS * 2) belowKept.delete(belowKept.keys().next().value!);
       }
-      // A fresh buffer on every call, as for the view's own cells.
-      levels[id] = Object.freeze({ cellSize: kept.cellSize, cols: kept.cols, rows: kept.rows, shown: kept.shown.slice() });
+      // A fresh buffer on every call, as for the view's own cells; a roof the level's picture draws over a cell hides it (roofs fade with the party, so asked each time).
+      const shown = kept.shown.slice();
+      for (let index = 0; index < shown.length; index++) {
+        if (!shown[index]) continue;
+        const col = index % kept.cols;
+        const row = (index - col) / kept.cols;
+        const p = { x: Math.min((col + 0.5) * kept.cellSize, map.width - 0.5), y: Math.min((row + 0.5) * kept.cellSize, map.height - 0.5) };
+        if (roofed(p)) shown[index] = 0;
+      }
+      levels[id] = Object.freeze({ cellSize: kept.cellSize, cols: kept.cols, rows: kept.rows, shown });
     }
     const tokens: Record<string, Perception> = {};
     for (const id of Object.keys(state.objects.tokens)) {
