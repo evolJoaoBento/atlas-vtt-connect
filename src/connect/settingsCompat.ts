@@ -4,9 +4,8 @@
 // once: whatever dialect it lacks is answered from the one it has. Pure over the service it is given; a member the service
 // has itself is always the service's own.
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-type Service = Record<string, any>;
-type Member = (...args: any[]) => any;
+type Service = Record<string, unknown>;
+type Member = (...args: unknown[]) => unknown;
 
 /** The old getter and setter of a preference, by its 0.22 name. `get` of a preference with no old reader is absent. */
 interface Row { get: string; set?: string }
@@ -40,18 +39,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** What the service of Atlas 0.22 and later answers to the old names: each from `get` and `set` of its preference. */
 function oldOverNew(raw: Service): Record<string, Member> {
   const out: Record<string, Member> = {};
+  const get = (raw.get as Member).bind(raw);
+  const set = (raw.set as Member).bind(raw);
   for (const [name, row] of Object.entries(ROWS)) {
-    out[row.get] = () => raw.get(name);
-    if (row.set) out[row.set] = (change: unknown) => raw.set(name, change);
+    out[row.get] = () => get(name);
+    if (row.set) out[row.set] = (change: unknown) => set(name, change);
   }
-  out.isExperimentalOn = (id: string) => (raw.get('experimental') as Record<string, unknown> | undefined)?.[id] === true;
-  out.setExperimental = (id: string, on: boolean) => raw.set('experimental', { [id]: on });
+  out.isExperimentalOn = (id) => (get('experimental') as Record<string, unknown> | undefined)?.[String(id)] === true;
+  out.setExperimental = (id, on) => set('experimental', { [String(id)]: on === true });
   return out;
 }
 
 /** What the service of Atlas 0.21 and before answers to `get` and `set`: each preference from its own getter and setter. */
 function newOverOld(raw: Service): Record<string, Member> {
-  const call = (member: string | undefined, ...args: unknown[]): unknown => (member && typeof raw[member] === 'function' ? raw[member](...args) : undefined);
+  const call = (member: string | undefined, ...args: unknown[]): unknown => (member && typeof raw[member] === 'function' ? (raw[member] as Member).apply(raw, args) : undefined);
   const get = (name: string): unknown => {
     if (name === 'experimental') {
       const all = call('getAllSettings');
@@ -73,7 +74,7 @@ function newOverOld(raw: Service): Record<string, Member> {
     }
     call(ROWS[name]?.set, change);
   };
-  return { get, set };
+  return { get: (name) => get(String(name)), set: (name, change) => set(String(name), change) };
 }
 
 /** The service with both dialects: its own members as they are, the other dialect's names answered from them. */

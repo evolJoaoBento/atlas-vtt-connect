@@ -186,7 +186,7 @@ function wallDrawing(stroke: DrawingStroke): { points: ScenePoint[]; wall: NonNu
   let heights: number[] = rawHeights as number[];
   // Heights that no longer fit the points: a piece Atlas's eraser cut from the drawing, put back on its wall (`wallPieces.ts`).
   if (heights.length !== points.length) {
-    const piece = (raw as { top?: unknown }).top === true ? null : pieceHeights(points, raw as { normal?: unknown; along?: unknown }, heights);
+    const piece = (raw as { top?: unknown }).top === true ? null : pieceHeights(points, raw, heights);
     if (!piece) return null;
     heights = piece;
   }

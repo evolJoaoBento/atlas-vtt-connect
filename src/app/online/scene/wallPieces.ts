@@ -78,7 +78,7 @@ export function pieceHeights(points: readonly ScenePoint[], raw: { readonly norm
   if (!points.every((point) => Math.abs((point.x - first.x) * n.x + (point.y - first.y) * n.y) <= PLANE_SLACK)) return null;
   const { along } = raw;
   if (Array.isArray(along) && along.length === heights.length && along.every(finite)) {
-    const matched = repairedHeights(points, n, along as number[], heights);
+    const matched = repairedHeights(points, n, along, heights);
     if (matched) return matched;
   }
   const mean = heights.reduce((sum, h) => sum + h, 0) / heights.length;
