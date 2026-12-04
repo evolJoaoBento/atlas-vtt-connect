@@ -516,7 +516,7 @@ describe('projectBoard', () => {
     it('ride on the first part only', async () => {
       const { boardParts } = await import('../../../src/app/online/scene/BoardSender');
       const sent = projectBoard(withZones([zone('a', 100, 0.2)]), 's1', all, {}, look, assets);
-      const parts = boardParts({ ...sent, walls: Array.from({ length: 5000 }, (_, k) => ({ id: `w${k}`, type: 'solid' as const, p1: { x: 0, y: k }, p2: { x: 70, y: k } })) });
+      const parts = boardParts({ ...sent, walls: Array.from({ length: 5000 }, (_, k) => ({ id: `w${k}`, type: 'solid' as const, p1: { x: 0, y: k }, p2: { x: 70, y: k }, height: null, material: null })) });
       expect(parts.length).toBeGreaterThan(1);
       expect(parts[0]!.zones).toHaveLength(1);
       expect(parts.slice(1).every((part) => part.zones === undefined)).toBe(true);

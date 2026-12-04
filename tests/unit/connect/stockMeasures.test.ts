@@ -35,7 +35,7 @@ describe("measures on a stock Atlas's store", () => {
     const api = stockMeasuresApi({ view: () => view });
     api.write('v1', 'maps/a.atlasmap', (store) => {
       const id = store.add({ shape: 'circle', points: [{ x: 0, y: 0 }, { x: 70, y: 0 }] })!;
-      store.update(id, { colour: 'red' });
+      store.update(id, { color: 'red' });
       store.remove(id);
       return id;
     });
