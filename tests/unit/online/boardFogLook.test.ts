@@ -9,7 +9,8 @@ import { boardParts } from '../../../src/app/online/scene/BoardSender';
 import { BOARD_PART_LIMITS, type BoardExtras } from '../../../src/app/online/scene/boardTypes';
 import { isBoardExtras } from '../../../src/app/online/scene/boardValidation';
 import { mergeBoardExtras } from '../../../src/app/online/scene/cutsceneExtrasInbox';
-import { fogLookOf, projectBoard } from '../../../src/app/online/scene/projectBoard';
+import { fogLookOf } from '../../../src/app/online/scene/fogLook';
+import { projectBoard } from '../../../src/app/online/scene/projectBoard';
 
 const all = { shows: () => true };
 const known = new Set(['Art/mist.png', 'Art/tile.webp']);

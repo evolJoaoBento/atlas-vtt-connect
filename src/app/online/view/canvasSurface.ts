@@ -332,6 +332,13 @@ function trace(context: CanvasRenderingContext2D, points: readonly ScenePoint[],
   if (closed) context.closePath();
 }
 
+/** An image's own size in pixels (a video's frame, a picture's natural size). */
+function sizeOfImage(image: SurfaceImage): { width: number; height: number } {
+  if ('videoWidth' in image) return { width: image.videoWidth, height: image.videoHeight };
+  if ('naturalWidth' in image && image.naturalWidth > 0) return { width: image.naturalWidth, height: image.naturalHeight };
+  return { width: image.width, height: image.height };
+}
+
 class CanvasSurface implements ViewSurface {
   private depth = 0;
   /** Where `raster` puts its pixels before they are drawn. */
@@ -427,6 +434,23 @@ class CanvasSurface implements ViewSurface {
       context.clip();
     }
     context.drawImage(source, x, y, width, height);
+    context.restore();
+  }
+
+  imageWithin(image: SurfaceImage, place: { x: number; y: number; width: number; height: number }, repeat: boolean, over: { x: number; y: number; width: number; height: number }): void {
+    const context = this.context;
+    context.save();
+    context.globalCompositeOperation = 'source-in';
+    const pattern = repeat ? context.createPattern(image, 'repeat') : null;
+    const { width, height } = sizeOfImage(image);
+    if (pattern && width > 0 && height > 0 && typeof DOMMatrix === 'function') {
+      // The pattern's own pixels are scaled to the copy's size and moved to its corner (a pattern lies in the space the fill is made in).
+      pattern.setTransform(new DOMMatrix([place.width / width, 0, 0, place.height / height, place.x, place.y]));
+      context.fillStyle = pattern;
+      context.fillRect(over.x, over.y, over.width, over.height);
+    } else if (!repeat) {
+      context.drawImage(image, place.x, place.y, place.width, place.height);
+    }
     context.restore();
   }
 

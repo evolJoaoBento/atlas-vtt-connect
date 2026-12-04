@@ -7,10 +7,11 @@
  * shapes of the level shown go where players see any of them; the ground round the map always (it shows nothing of it).
  */
 import type { Shows } from './FogCoverage';
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, BOARD_WEATHER_KINDS, BOARD_FOG_TILE_SCALES, type BoardFogLook, type BoardWeather, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, BOARD_WEATHER_KINDS, type BoardWeather, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
+import { fogLookOf } from './fogLook';
 import { belowLooks, projectBelow, type BelowContext } from './projectBelow';
 
 type Raw = Record<string, unknown>;
@@ -43,26 +44,6 @@ export function weatherOf(saved: unknown): BoardWeather | null {
   const unit = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);
   const degrees = typeof saved.direction === 'number' && Number.isFinite(saved.direction) ? ((saved.direction % 360) + 360) % 360 : 135;
   return { kind: saved.kind as BoardWeather['kind'], direction: degrees, speed: unit(saved.speed, 0.3), density: unit(saved.density, 0.5) };
-}
-
-/**
- * The fog's picture as players are sent it, or null for plain fog: Atlas's own reading of a look (`readFogLook`: a picture that is no text or is blank, or anything
- * else, is plain; a tiled picture's scale is held to its limits and is 1 where it is none) from either shape it is kept in, the picture by asset id, never its path.
- * A picture missing from the vault, too large to send or not hashed yet has no id and is plain fog until it has one (the registry tells the broadcaster).
- */
-export function fogLookOf(saved: unknown, assets: Pick<AssetIds, 'idFor'>): BoardFogLook | null {
-  if (!isObj(saved)) return null;
-  const stored = saved.kind === 'picture';
-  const path = stored ? saved.path : saved.picture;
-  if (typeof path !== 'string' || path.trim() === '') return null;
-  const picture = assets.idFor(path);
-  if (!picture) return null;
-  const fit = stored ? (isObj(saved.fit) ? saved.fit : {}) : saved;
-  const mode = stored ? fit.mode : fit.fit;
-  if (mode !== 'tile') return { picture, fit: 'stretch' };
-  const { min, max } = BOARD_FOG_TILE_SCALES;
-  const scale = typeof fit.scale === 'number' && Number.isFinite(fit.scale) ? Math.min(max, Math.max(min, fit.scale)) : 1;
-  return { picture, fit: 'tile', scale };
 }
 
 /** `visible` null: the lighting cannot be read (a closed frame), and players get nothing of the board. */

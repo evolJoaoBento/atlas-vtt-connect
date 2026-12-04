@@ -29,12 +29,15 @@ import {
   type MapSize, type PlayerCondition, type PlayerSnapGrid, type PlayerGrid, type PlayerMap, type PlayerMeasurement, type PlayerPin, type PlayerScene, type PlayerToken,
 } from './sceneTypes';
 import { SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
+import { fogLookOf } from './fogLook';
 import { WIDGET_ICON_PATHS } from '../../types/widgetIcons';
 
 /** The part of a `SceneSnapshot` the projection reads; `mapPath` is the GM's own path and is never sent. */
 export type ProjectionInput = Pick<SceneSnapshot, 'background' | 'grid' | 'objects' | 'widgets' | 'initiative' | 'initiativeTrackerOpen' | 'mapPath' | 'lighting'> & {
   /** The map's token settings where the host reads them (a stock Atlas): instance badges and the ring's size. */
   tokenSettings?: Partial<Pick<TokenSettings, 'showInstanceBadges' | 'tokenRingSize'>>;
+  /** Atlas's fog look where the host reads it (a stock Atlas): the picture the fog wears (`fogLookOf`). */
+  fogLook?: unknown;
 };
 
 export interface ProjectionContext {
@@ -139,7 +142,7 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
   const fog = projectFog(objects?.fog, memo);
   return {
     sceneId: context.sceneId,
-    map: projectMap(curtained ? null : state.background, cellSize, context, curtained ? undefined : (objects as { liquids?: unknown } | undefined)?.liquids),
+    map: projectMap(curtained ? null : state.background, cellSize, context, curtained ? undefined : (objects as { liquids?: unknown } | undefined)?.liquids, curtained ? undefined : state.fogLook),
     grid: curtained ? null : projectGrid(state.grid, context.rules),
     tokens,
     // The darkness goes last, over the GM's fog: what the GM erased stays dark where the lighting hides it.
@@ -267,13 +270,15 @@ function darkCovers(fog: Shows, lighting: LightingFrame): Shows {
   return { shows: (bounds) => lighting.shows(bounds) && fog.shows(bounds), showsSome: (bounds) => (fog.showsSome ?? fog.shows)(bounds) };
 }
 
-function projectMap(background: string | null, cellSize: number, context: ProjectionContext, liquidRecord: unknown): PlayerMap {
+function projectMap(background: string | null, cellSize: number, context: ProjectionContext, liquidRecord: unknown, fogLook?: unknown): PlayerMap {
   const width = finiteOr(context.mapSize.width, 0, SCENE_RANGES.mapSize);
   const height = finiteOr(context.mapSize.height, 0, SCENE_RANGES.mapSize);
   // Only an image Atlas turned or shifted needs its place sent; one that fills its world rect is drawn as ever.
   const matrix = background === null ? null : mapMatrix(context.mapAlignment ?? null, { width, height });
   const liquids = projectLiquids(liquidRecord);
   const video = background === null ? null : context.assets.videoIdFor?.(background) ?? null;
+  // The picture the fog wears, by asset id: plain fog until the file has one.
+  const fogPicture = fogLookOf(fogLook, context.assets);
   return {
     asset: context.assets.idFor(background),
     ...(video !== null ? { video } : {}),
@@ -282,6 +287,7 @@ function projectMap(background: string | null, cellSize: number, context: Projec
     cellSize: positiveOr(cellSize, DEFAULT_GRID_SIZE, SCENE_RANGES.cellSize),
     ...(matrix ? { matrix } : {}),
     ...(liquids.length > 0 ? { liquids } : {}),
+    ...(fogPicture ? { fogLook: fogPicture } : {}),
   };
 }
 

@@ -126,6 +126,8 @@ export function sceneAssetIds(scene: PlayerScene | null, options: { minis?: bool
   if (!scene) return [];
   const ids = new Set<string>();
   if (isAssetId(scene.map.asset)) ids.add(scene.map.asset);
+  // The picture the GM's fog wears.
+  if (isAssetId(scene.map.fogLook?.picture)) ids.add(scene.map.fogLook.picture);
   for (const token of Object.values(scene.tokens)) {
     if (isAssetId(token.image)) ids.add(token.image);
     if (options.minis !== false && isAssetId(token.mini?.asset)) ids.add(token.mini.asset);

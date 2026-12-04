@@ -9,6 +9,7 @@ import {
   PLAYER_MEASUREMENT_MODES, PLAYER_MEASURE_EFFECTS, PLAYER_MEASURE_SHAPES, PLAYER_SIDES, PLAYER_TEXT_ALIGNS, PLAYER_UNIT_TYPES, PLAYER_WIDGET_TYPES,
   SCENE_FIELD_KEYS, SCENE_RECORD_KEYS, type SceneFieldKey, type SceneRecordKey,
 } from './sceneTypes';
+import { BOARD_FOG_TILE_SCALES } from './boardTypes';
 import { MAX_UNIT_NAME } from '../../../../packages/atlas-shared/src/index';
 import { SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
 import { SIDE_LIMITS } from './initiativeSides';
@@ -161,10 +162,17 @@ function isLiquids(value: unknown): boolean {
   return points <= LIQUID_LIMITS.totalPoints;
 }
 
+/** The fog's picture: an id and a fit, a scale only for a tiled one and within Atlas's limits, nothing else (`BoardFogLook`). */
+export function isFogLook(value: unknown): boolean {
+  return isFields(value) && isSceneId(value.picture) && (value.fit === 'stretch' || value.fit === 'tile')
+    && Object.keys(value).length === (value.scale === undefined ? 2 : 3)
+    && (value.scale === undefined || (value.fit === 'tile' && isNumber(value.scale) && value.scale >= BOARD_FOG_TILE_SCALES.min && value.scale <= BOARD_FOG_TILE_SCALES.max));
+}
+
 function isPlayerMap(value: unknown): boolean {
   return isFields(value) && nullable(isString)(value.asset) && inRange(SCENE_RANGES.mapSize)(value.width)
     && inRange(SCENE_RANGES.mapSize)(value.height) && inRange(SCENE_RANGES.cellSize)(value.cellSize) && optional(isMapMatrix)(value.matrix)
-    && optional(isLiquids)(value.liquids) && optional(isAssetId)(value.video);
+    && optional(isLiquids)(value.liquids) && optional(isAssetId)(value.video) && optional(isFogLook)(value.fogLook);
 }
 
 function isPlayerGrid(value: unknown): boolean {

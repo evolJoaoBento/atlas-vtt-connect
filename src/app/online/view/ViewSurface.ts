@@ -82,6 +82,11 @@ export interface ViewSurface {
   /** `image` stretched over the rectangle, clipped to `clip` when given. */
   image(image: SurfaceImage, x: number, y: number, width: number, height: number, clip: ImageClip | null, look?: ImageLook): void;
   /**
+   * `image` painted over what is drawn already and only where it is (the fog's picture: every pixel drawn takes the picture's colour, the rest stays
+   * clear). `place` is where one copy lies; the image is stretched over it, or, with `repeat`, repeated from its corner in copies of its size, over `over`.
+   */
+  imageWithin(image: SurfaceImage, place: { x: number; y: number; width: number; height: number }, repeat: boolean, over: { x: number; y: number; width: number; height: number }): void;
+  /**
    * Atlas's token ring (its `token-ring.webp`), `diameter` wide and centred on (x, y), its colours multiplied by `color`
    * as Atlas tints it, around art `artSize` wide. Until the texture has loaded, Atlas's own stand-in: a plain ring in the
    * colour as wide as the padding between the art and the ring's edge.

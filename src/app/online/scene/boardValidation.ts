@@ -2,8 +2,8 @@
  * Checks for the board messages (`boardTypes.ts`). Shared with the web player page, so it imports only wire files.
  * Ids that assignment treats specially are refused, as for the scene.
  */
-import { BOARD_FOG_TILE_SCALES, BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
-import { isSceneId } from './sceneValidation';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
+import { isFogLook, isSceneId } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
 type Fields = Record<string, unknown>;
@@ -234,11 +234,6 @@ function isLayer(value: unknown): boolean {
 const isWeather = (value: unknown): boolean => isFields(value) && Object.keys(value).length === 4
   && typeof value.kind === 'string' && value.kind.length >= 1 && value.kind.length <= 20
   && isNumber(value.direction) && isNumber(value.speed) && isNumber(value.density);
-
-/** The fog's picture: an asset id and how it lies (a scale only for a tiled one, within Atlas's limits). */
-const isFogLook = (value: unknown): boolean => isFields(value) && isSceneId(value.picture) && (value.fit === 'stretch' || value.fit === 'tile')
-  && Object.keys(value).length === (value.scale === undefined ? 2 : 3)
-  && (value.scale === undefined || (value.fit === 'tile' && isNumber(value.scale) && value.scale >= BOARD_FOG_TILE_SCALES.min && value.scale <= BOARD_FOG_TILE_SCALES.max));
 
 /** One part of a scene's board extras. */
 export function isBoardExtras(value: unknown): value is BoardExtras {

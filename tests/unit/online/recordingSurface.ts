@@ -17,6 +17,7 @@ export type SurfaceCall =
   | { op: 'imageMatrix'; image: SurfaceImage; matrix: number[] }
   | { op: 'tokenRing'; x: number; y: number; diameter: number; artSize: number; color: string; look?: ImageLook }
   | { op: 'downedEmblem'; x: number; y: number; size: number; alpha: number }
+  | { op: 'imageWithin'; image: SurfaceImage; place: { x: number; y: number; width: number; height: number }; repeat: boolean; over: { x: number; y: number; width: number; height: number } }
   | { op: 'glassDome'; x: number; y: number; size: number }
   | { op: 'pinGlyph'; name: string; x: number; y: number; size: number; color: string }
   | { op: 'text'; text: string; x: number; y: number; style: TextStyle }
@@ -53,6 +54,9 @@ export class RecordingSurface implements ViewSurface {
   }
   image(image: SurfaceImage, x: number, y: number, width: number, height: number, clip: ImageClip | null, look?: ImageLook): void {
     this.calls.push({ op: 'image', image, x, y, width, height, clip, ...(look ? { look } : {}) });
+  }
+  imageWithin(image: SurfaceImage, place: { x: number; y: number; width: number; height: number }, repeat: boolean, over: { x: number; y: number; width: number; height: number }): void {
+    this.calls.push({ op: 'imageWithin', image, place: { ...place }, repeat, over: { ...over } });
   }
   tokenRing(x: number, y: number, diameter: number, artSize: number, color: string, look?: ImageLook): void {
     this.calls.push({ op: 'tokenRing', x, y, diameter, artSize, color, ...(look ? { look } : {}) });

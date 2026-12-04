@@ -4,6 +4,7 @@
  * optional: JSON drops `undefined`, and both sides compare by value.
  */
 import type { TabletopExtra } from '../../../../packages/atlas-host/src/spellMeasure';
+import type { BoardFogLook } from './boardTypes';
 
 export interface ScenePoint {
   x: number;
@@ -32,6 +33,8 @@ export interface PlayerMap {
   video?: string;
   /** The liquids of the map, drawn over its image and under the grid and the fog; absent without any, and from an older GM. */
   liquids?: readonly PlayerLiquid[];
+  /** The picture the GM's fog wears (Atlas 0.22's fog look), by asset id; absent for plain fog, and from an older GM. */
+  fogLook?: BoardFogLook;
 }
 
 /** Water, lava or acid on the map (Atlas 0.10): an outline with holes, and the colours Atlas draws it in. */
