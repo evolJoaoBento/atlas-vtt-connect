@@ -189,3 +189,16 @@ export { DEFAULT_AREA_CELL_RULE, DEFAULT_CONE_END, type AreaCellRule, type ConeE
 // ── Drawings and texts (Atlas 0.16's reader): what is drawn, how, and what is kept from players ──────────────
 export { annotationList, annotationOrder, readDrawing, readText, type AnnotationRecords } from './app/annotations/annotationList';
 export type { Annotation, DrawingAnnotation, DrawDash, DrawEnds, DrawFill, DrawLayer, DrawShape, TextAnnotation, TextLook } from './app/annotations/annotationTypes';
+
+// ── Weather (Atlas 0.22): the scene's kinds and reader, the wind's motion and the GLSL of every kind ──────────────
+export { WEATHER_KINDS, readSceneWeather, type SceneWeather, type WeatherKind } from './app/lighting/sceneWeather';
+export { weatherVelocities, windVector } from './app/pixi/weather/weatherMotion';
+export { DriftTrack, MapMotionClock, MOTION_LOOP, PATTERN_TILE, loopTime } from './app/pixi/utils/mapMotion';
+export { NOISE_GLSL } from './app/pixi/liquids/glsl/noiseGlsl';
+export { WEATHER_GLSL } from './app/pixi/weather/glsl/weatherGlsl';
+export { CLOUDS_GLSL } from './app/pixi/weather/glsl/cloudsGlsl';
+export { EMBERS_GLSL } from './app/pixi/weather/glsl/embersGlsl';
+export { MIST_GLSL } from './app/pixi/weather/glsl/mistGlsl';
+export { RAIN_GLSL } from './app/pixi/weather/glsl/rainGlsl';
+export { SAND_GLSL } from './app/pixi/weather/glsl/sandGlsl';
+export { SNOW_GLSL } from './app/pixi/weather/glsl/snowGlsl';
