@@ -17,6 +17,8 @@ import type { ViewSurface } from './ViewSurface';
 export const VIEW_BACKGROUND = '#000000';
 /** Phones draw at most two device pixels per CSS pixel: sharper costs more than it shows. */
 export const PHONE_PIXEL_RATIO_CAP = 2;
+/** A frame this much earlier than a slow animation's interval is drawn: display frames fall on a grid, not on the interval. */
+const PACE_SLACK_MS = 5;
 /** World area drawn beyond the screen's edges, in CSS pixels, so shapes crossing the edge are drawn whole. */
 const VISIBLE_MARGIN = 64;
 
@@ -34,11 +36,15 @@ export interface PlayerViewRendererOptions {
   models?: ModelLookup;
   /** One per Atlas layer (`createSceneLayers()` on the page); a new Atlas layer fails the build until it has one. */
   layers: Record<SceneLayer, PlayerLayer>;
+  /** The scene's weather: drawn over the drawings and under the fog, as Atlas's players see it (`createWeatherLayer`); none without it. */
+  weather?: PlayerLayer;
   /** Drawn over the scene and its fog, in order: the player's tools. */
   overlays?: readonly OverlayLayer[];
   requestFrame(draw: () => void): number;
   cancelFrame(handle: number): void;
   isHidden(): boolean;
+  /** The clock (ms) that paces a slow animation (the weather): without it every frame is drawn. */
+  now?(): number;
   /** Whether the page is in a dark theme; the token and ruler labels follow it as Atlas's do. Dark when unset. */
   isDark?(): boolean;
 }
@@ -52,6 +58,9 @@ export class PlayerViewRenderer {
   private frame: number | null = null;
   private disposed = false;
   private overlayFailed = false;
+  private weatherFailed = false;
+  /** Until this time (`options.now`) a frame asked for only to keep a slow animation going waits: it is drawn when it has passed. */
+  private pacedUntil = 0;
   /** Layers whose failure was already logged, so a broken one does not flood the console. */
   private readonly failed = new Set<SceneLayer>();
 
@@ -91,6 +100,7 @@ export class PlayerViewRenderer {
     if (this.frame !== null) this.options.cancelFrame(this.frame);
     this.frame = null;
     for (const name of SCENE_LAYER_ORDER) this.options.layers[name].dispose?.();
+    this.options.weather?.dispose?.();
   }
 
   /** Draws one frame now. */
@@ -118,6 +128,8 @@ export class PlayerViewRenderer {
     // A layer that throws must not hide the others, least of all the fog (drawn last): failing
     // open would show players what the GM hides. The camera is set again to drop any unmatched push.
     for (const name of SCENE_LAYER_ORDER) {
+      // Under the fog, which hides what the players have not seen from it too.
+      if (name === 'fog') this.drawWeather(surface, frame, () => surface.setCamera(scale, width / 2 - view.centerX * scale, height / 2 - view.centerY * scale));
       try {
         layers[name].draw(surface, frame);
       } catch (error) {
@@ -146,20 +158,58 @@ export class PlayerViewRenderer {
     }
   }
 
+  /** Draws the weather under the fog: its failure hides nothing from the players, so the frame goes on without it. */
+  private drawWeather(surface: ViewSurface, frame: LayerFrame, resetCamera: () => void): void {
+    const layer = this.options.weather;
+    if (!layer) return;
+    try {
+      layer.draw(surface, frame);
+    } catch (error) {
+      if (!this.weatherFailed) {
+        this.weatherFailed = true;
+        console.error('[Atlas online] the weather layer failed to draw', error);
+      }
+      // A layer that throws may leave a local frame pushed: the camera is set again.
+      resetCamera();
+    }
+  }
+
+  /** Something changed: the frame is drawn at the next display frame, never held back. */
   private request(): void {
+    this.pacedUntil = 0;
+    this.schedule();
+  }
+
+  private schedule(): void {
     if (this.disposed || this.frame !== null || this.options.isHidden()) return;
     this.frame = this.options.requestFrame(() => {
       this.frame = null;
       // Hidden since the request: skip; visibilityChanged draws what changed once shown.
       if (this.disposed || this.options.isHidden()) return;
+      // Only a slow animation asked for this frame, and its time has not come.
+      if (this.pacedUntil > 0 && this.options.now && this.options.now() < this.pacedUntil) {
+        this.schedule();
+        return;
+      }
       this.draw();
-      // A glide moves the camera every frame until it arrives.
-      if (this.options.camera.isMoving() || this.animating()) this.request();
+      // A glide moves the camera every frame until it arrives; a slow animation (the weather) is drawn at its own pace.
+      const gap = this.animationGap();
+      if (gap === null) return;
+      this.pacedUntil = gap > 0 && this.options.now ? this.options.now() + gap - PACE_SLACK_MS : 0;
+      this.schedule();
     });
   }
 
-  private animating(): boolean {
-    return (this.options.overlays ?? []).some((overlay) => overlay.animating())
-      || SCENE_LAYER_ORDER.some((name) => this.options.layers[name].animating?.() === true);
+  /** Null when nothing moves; 0 when a frame is wanted at every display frame; else the longest a frame may wait (ms). */
+  private animationGap(): number | null {
+    if (this.options.camera.isMoving() || (this.options.overlays ?? []).some((overlay) => overlay.animating())) return 0;
+    let gap: number | null = null;
+    const layers = [...SCENE_LAYER_ORDER.map((name) => this.options.layers[name]), ...(this.options.weather ? [this.options.weather] : [])];
+    for (const layer of layers) {
+      if (layer.animating?.() !== true) continue;
+      const wanted = layer.frameInterval?.() ?? 0;
+      gap = gap === null ? wanted : Math.min(gap, wanted);
+    }
+    return gap;
   }
 }

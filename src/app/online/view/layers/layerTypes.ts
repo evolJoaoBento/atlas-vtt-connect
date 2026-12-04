@@ -53,6 +53,11 @@ export interface PlayerLayer {
   dispose?(): void;
   /** Whether the layer moves on its own (a token gliding): the view keeps drawing. */
   animating?(): boolean;
+  /**
+   * Milliseconds between the frames the layer needs while it moves: when it is the only thing that does (no camera glide, no token gliding,
+   * no tool), the view draws no faster than this. Unset: every frame.
+   */
+  frameInterval?(): number;
 }
 
 /** Drawn over the scene (the player's tools); while one animates (a fading laser) the view keeps drawing. */

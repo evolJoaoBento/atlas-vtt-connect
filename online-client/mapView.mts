@@ -17,6 +17,7 @@ import type { ScreenPoint } from '../src/app/online/view/camera';
 import { CameraController } from '../src/app/online/view/CameraController';
 import type { ImageLookup, ModelLookup } from '../src/app/online/view/layers/layerTypes';
 import { createSceneLayers } from '../src/app/online/view/layers/sceneLayers';
+import { createWeatherLayer } from '../src/app/online/view/layers/weatherLayer';
 import type { MiniLayer } from '../src/app/online/view/minis/miniLayer';
 import { pixelRatioFor, PlayerViewRenderer } from '../src/app/online/view/PlayerViewRenderer';
 import { TokenMoves } from '../src/app/online/view/TokenMoves';
@@ -158,11 +159,14 @@ export class MapView {
       images: options.images,
       ...(options.models ? { models: options.models } : {}),
       layers: createSceneLayers(options.minis ? { minis: options.minis } : {}),
+      // Atlas's weather over the map, under the fog; no cost while the scene has none.
+      weather: createWeatherLayer({ invalidate: () => this.renderer.invalidate() }),
       // Read at draw time, once the tools exist.
       overlays: [createPinsLayer(), createToolsLayer({ overlay: () => this.tools.overlay(), isAnimating: () => this.tools.isAnimating() })],
       requestFrame: (draw) => frames.request(draw),
       cancelFrame: (handle) => frames.cancel(handle),
       isHidden: options.isHidden ?? ((): boolean => document.hidden),
+      now: () => performance.now(),
       isDark: () => this.isDark(),
     });
     this.watchTheme();
@@ -175,7 +179,7 @@ export class MapView {
       moves: this.moves,
       toWorld: (point) => this.camera.toWorld(point),
       zoom: () => this.camera.current().zoom,
-      now: options.now ?? ((): number => performance.now()),
+      now: () => performance.now(),
       sendLaser: (points, lifted, dt, color, size) => options.sendLaser(points, lifted, dt, color, size),
       sendPing: (x, y) => options.sendPing?.(x, y) ?? false,
       sendTemplate: (change) => options.sendTemplate?.(change) ?? false,
