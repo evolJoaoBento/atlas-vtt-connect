@@ -335,6 +335,21 @@ export interface BoardBelow {
   tokens: BoardBelowToken[];
 }
 
+/** The kinds of weather a scene may show, as Atlas stores them (its `WEATHER_KINDS`): an id here is never renamed or removed. */
+export const BOARD_WEATHER_KINDS = ['snow', 'rain', 'embers', 'sand', 'clouds', 'mist'] as const;
+export type BoardWeatherKind = (typeof BOARD_WEATHER_KINDS)[number];
+
+/**
+ * The weather over the whole scene, as Atlas's `SceneWeather` holds it and nothing more: `direction` where the wind blows to, in
+ * degrees clockwise from up the map (0 to 360); `speed` and `density` from 0 to 1.
+ */
+export interface BoardWeather {
+  kind: BoardWeatherKind;
+  direction: number;
+  speed: number;
+  density: number;
+}
+
 export interface BoardExtras {
   sceneId: string;
   walls: BoardWallRecord[];
@@ -364,6 +379,8 @@ export interface BoardExtras {
   openings?: BoardOpeningRecord[];
   /** What players are shown of the levels below through those openings; absent for none or from an older Connect. Sent in a part of its own. */
   below?: BoardBelow;
+  /** The scene's weather where it has some, shown to players only over the ground they see; absent for none or from an older Connect. Sent with the first part only. */
+  weather?: BoardWeather;
 }
 
 export interface BoardCamera {

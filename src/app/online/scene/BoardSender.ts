@@ -34,12 +34,12 @@ export const BOARD_PART_BYTES = 180 * 1024;
  * first part carries the materials and the scene's light; walls, then lights, then props fill the parts in order, and what is shown of the levels below rides alone in the last.
  */
 export function boardParts(extras: BoardExtras): BoardExtras[] {
-  // The layers, the water, the AR table, the ground and the materials ride on the first part; the shapes fill the parts
+  // The layers, the water, the AR table, the ground, the weather and the materials ride on the first part; the shapes fill the parts
   // after the props, as walls do (each part's own are joined again: `mergeBoardExtras`).
-  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, zones: _zones, openings: _openings, below: _below, ...whole } = extras;
+  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, zones: _zones, openings: _openings, below: _below, weather: _weather, ...whole } = extras;
   const empty = (first: boolean): BoardExtras => ({
     ...whole, ...(first && extras.layers ? { layers: extras.layers } : {}), ...(first && extras.water ? { water: extras.water } : {}), ...(first && extras.arTable ? { arTable: extras.arTable } : {}),
-    ...(first && extras.ground ? { ground: extras.ground } : {}), ...(first && extras.zones ? { zones: extras.zones } : {}), ...(first && extras.openings ? { openings: extras.openings } : {}),
+    ...(first && extras.ground ? { ground: extras.ground } : {}), ...(first && extras.zones ? { zones: extras.zones } : {}), ...(first && extras.openings ? { openings: extras.openings } : {}), ...(first && extras.weather ? { weather: extras.weather } : {}),
     walls: [], lights: [], props: [], materials: first ? extras.materials.slice(0, BOARD_PART_LIMITS.materials) : [],
   });
   const size = (value: unknown): number => JSON.stringify(value).length + 1;

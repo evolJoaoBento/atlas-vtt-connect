@@ -227,6 +227,14 @@ function isLayer(value: unknown): boolean {
     && (value.shapes === undefined || isShapes(value.shapes, BOARD_SHAPE_LIMITS.layerBytes));
 }
 
+/**
+ * The weather: its four fields and nothing else, a kind of at most a short id (one this page does not know reads as none, as Atlas reads it:
+ * a newer Connect's kind must not cost the whole board), and numbers that are numbers (brought into range by the reader, as Atlas's own).
+ */
+const isWeather = (value: unknown): boolean => isFields(value) && Object.keys(value).length === 4
+  && typeof value.kind === 'string' && value.kind.length >= 1 && value.kind.length <= 20
+  && isNumber(value.direction) && isNumber(value.speed) && isNumber(value.density);
+
 /** One part of a scene's board extras. */
 export function isBoardExtras(value: unknown): value is BoardExtras {
   if (!isFields(value) || !isSceneId(value.sceneId)) return false;
@@ -243,6 +251,7 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.zones === undefined || isList(value.zones, BOARD_ZONE_LIMITS.zones, isZone))
     && (value.openings === undefined || isList(value.openings, BOARD_OPENING_LIMITS.openings, isOpening))
     && (value.below === undefined || isBelow(value.below))
+    && (value.weather === undefined || isWeather(value.weather))
     && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor)
     && [lighting.exploredColor, lighting.unexploredColor].every((color) => color === undefined || (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)));
 }

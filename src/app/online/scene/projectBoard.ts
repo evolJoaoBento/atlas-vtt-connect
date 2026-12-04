@@ -7,7 +7,7 @@
  * shapes of the level shown go where players see any of them; the ground round the map always (it shows nothing of it).
  */
 import type { Shows } from './FogCoverage';
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, BOARD_WEATHER_KINDS, type BoardWeather, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
@@ -18,6 +18,8 @@ type Raw = Record<string, unknown>;
 export interface BoardInput {
   objects?: { walls?: unknown; lights?: unknown; tokens?: unknown; lightZones?: unknown; levelSurfaces?: unknown } | null;
   lighting?: unknown;
+  /** Atlas's scene weather, as its file holds it (`state.weather`); a stock Atlas's snapshot only. */
+  weather?: unknown;
 }
 
 const isObj = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -29,6 +31,17 @@ const point = (raw: unknown): { x: number; y: number } | null =>
 /** A colour as `#rrggbb` (Atlas's colour fields), or null. */
 const hexColor = (value: unknown): string | null => (typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null);
 const at = (x: number, y: number) => ({ x, y, width: 0, height: 0 });
+
+/**
+ * The scene's weather as Atlas reads it (`readSceneWeather`), or null for none: anything that is no weather, or a kind Atlas does not know, is none; a number
+ * that is no number takes the start's (a breeze towards the lower right, half as much as there can be) and one out of range is brought into it.
+ */
+export function weatherOf(saved: unknown): BoardWeather | null {
+  if (!isObj(saved) || !BOARD_WEATHER_KINDS.some((kind) => kind === saved.kind)) return null;
+  const unit = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback);
+  const degrees = typeof saved.direction === 'number' && Number.isFinite(saved.direction) ? ((saved.direction % 360) + 360) % 360 : 135;
+  return { kind: saved.kind as BoardWeather['kind'], direction: degrees, speed: unit(saved.speed, 0.3), density: unit(saved.density, 0.5) };
+}
 
 /** `visible` null: the lighting cannot be read (a closed frame), and players get nothing of the board. */
 export function projectBoard(state: BoardInput, sceneId: string, visible: Shows | null, sentTokens: Readonly<Record<string, unknown>>, look: BoardLook | null, assets: Pick<AssetIds, 'idFor'>, below: BelowContext | null = null): BoardExtras {
@@ -98,6 +111,10 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
   if (shapes.length > 0) extras.shapes = shapes;
   const ground = groundOf(look?.ground, material, assets);
   if (ground) extras.ground = ground;
+  // The weather over the whole scene: no part of the map is told by it, so it goes with the board (never under the curtain, which returned above);
+  // the players' board draws it only over the ground they see.
+  const weather = weatherOf(state.weather);
+  if (weather) extras.weather = weather;
   extras.materials = [...new Map([...materialIds.values()].filter((entry): entry is BoardMaterialRecord => entry !== null).map((entry) => [entry.id, entry])).values()];
   // The light zones where players see any of the zone (a corner or its middle): only their light shows, as the scene's own lights do.
   if (extras.lighting.enabled) {

@@ -122,6 +122,8 @@ export function sliceOf(snapshot: SceneSnapshot): Slice {
     (snapshot as { tokenSettings?: unknown }).tokenSettings,
     // The zones' light and the openings of the level shown (`projectBoard`), and the levels below it (a stock Atlas's snapshot carries them).
     (snapshot.objects as { lightZones?: unknown }).lightZones, (snapshot.objects as { levelSurfaces?: unknown }).levelSurfaces,
+    // The scene's weather (`projectBoard`).
+    (snapshot as { weather?: unknown }).weather,
     ...levelStackSlice((snapshot as { levelStack?: unknown }).levelStack),
   ];
 }

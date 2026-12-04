@@ -50,6 +50,23 @@ describe('stock Atlas stand-in', () => {
     expect(aligned()).toEqual({ x: 1.2, y: 1.2 });
   });
 
+  it("hands out the scene's weather, and follows it as Atlas changes it (Atlas 0.22), for Tabletop's board players", () => {
+    const { app, atlas, a } = setup();
+    const extension = stockAtlasApi(app, atlas).connect(fakeConnectPlugin(app));
+    const weather = (): unknown => (extension.views.snapshot('view-a') as { weather?: unknown } | null)?.weather;
+    const seen: unknown[] = [];
+    extension.views.subscribe('view-a', (snapshot) => seen.push((snapshot as { weather?: unknown }).weather));
+    expect(weather()).toBeUndefined();
+    const rain = { kind: 'rain', direction: 90, speed: 0.5, density: 0.5 };
+    a.scene.set({ weather: rain } as never);
+    expect(weather()).toEqual(rain);
+    expect(seen.at(-1)).toEqual(rain);
+    a.scene.set({ weather: { ...rain, density: 0.6 } } as never);
+    expect(seen.at(-1)).toEqual({ ...rain, density: 0.6 });
+    a.scene.set({ weather: null } as never);
+    expect(weather()).toBeUndefined();
+  });
+
   it("follows a map image Atlas replaced, on the scene's own map and on a level's (Atlas 0.10, 'Replace map image')", () => {
     const { app, atlas, a } = setup();
     const extension = stockAtlasApi(app, atlas).connect(fakeConnectPlugin(app));

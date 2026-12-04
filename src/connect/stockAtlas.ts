@@ -67,6 +67,8 @@ interface StockSceneState {
   lighting: SceneSnapshot['lighting'];
   /** The map's token settings: instance badges and the ring's size reach players from here. */
   tokenSettings?: Partial<TokenSettings>;
+  /** Atlas 0.22's scene weather (`readSceneWeather` reads it); an older Atlas has none. */
+  weather?: unknown;
   remoteView?: unknown;
 }
 interface StockViewport {
@@ -232,6 +234,8 @@ function snapshot(view: StockView, presented: StockPresentedScene | null, level?
     initiativeTrackerOpen: state.initiativeTrackerOpen,
     lighting: state.lighting,
     ...(state.tokenSettings ? { tokenSettings: state.tokenSettings } : {}),
+    // The scene's weather, for Tabletop's board players (`projectBoard`); the stores keep it by reference.
+    ...(state.weather ? { weather: state.weather } : {}),
     // The levels besides the one shown, for what players are shown through its openings (`projectBelow`): the records of every level, by reference; the tokens of the levels below never go as they are.
     ...(hasLevels(state.levels) ? { levelStack: Object.freeze({ levels: state.levels, viewed: shownLevel(state.levels, viewed), surfaces: (state.objects as { levelSurfaces?: unknown }).levelSurfaces, tokens: state.objects.tokens }) } : {}),
   });
@@ -252,7 +256,7 @@ function camera(view: StockView): ViewCamera | null {
 function snapshotSlice(view: StockView, presented: StockPresentedScene | null): readonly unknown[] {
   const s = view.atlasStore.getState();
   return [snapshotTabId(view, presented), s.mapPath, s.mapLoaded, s.isMapLoading, s.background, s.grid, s.objects.tokens, s.objects.texts, s.objects.drawings, (s.objects as { pins?: unknown }).pins,
-    s.objects.fog, s.widgetSettings, s.widgetValues, s.initiative, s.initiativeTrackerOpen, s.lighting, s.tokenSettings,
+    s.objects.fog, s.widgetSettings, s.widgetValues, s.initiative, s.initiativeTrackerOpen, s.lighting, s.tokenSettings, s.weather,
     // Walls and lights: Tabletop's 3D board shows players doors opening and lights.
     (s.objects as { walls?: unknown }).walls, (s.objects as { lights?: unknown }).lights,
     // Atlas 0.14's rooms, whose outline stands as walls.
