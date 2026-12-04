@@ -43,7 +43,8 @@ function isLight(value: unknown): boolean {
     && isText(value.color) && isNumber(value.bright) && isNumber(value.dim) && isNumber(value.intensity)
     && isNullable(isText)(value.animation) && isNullable(isNumber)(value.angle) && isNumber(value.rotation)
     && typeof value.darkness === 'boolean' && isNullable(isNumber)(value.activeBelowAmbient)
-    && (value.area === undefined || isLightArea(value.area));
+    && (value.area === undefined || isLightArea(value.area))
+    && (value.innerAngle === undefined || (isNumber(value.innerAngle) && value.innerAngle >= 0 && value.innerAngle < 360));
 }
 
 /** A surface light's outline: a flat list of x, y, three to `BOARD_LIGHT_AREA_CORNERS` corners within the world. */

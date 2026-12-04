@@ -416,7 +416,7 @@ function projectLayer(layer: BoardLayerLook, id: string, assets: Pick<AssetIds, 
     id: light.id, x: light.x, y: light.y, height: light.height, color: light.color, bright: Math.min(light.dim, Math.max(0, light.bright)), dim: Math.max(0, light.dim),
     intensity: Math.max(0, light.intensity), animation: light.animation, angle: light.angle !== null && light.angle > 0 && light.angle < 360 ? light.angle : null,
     rotation: light.rotation, darkness: light.darkness, activeBelowAmbient: light.activeBelowAmbient !== null && light.activeBelowAmbient < 1 ? light.activeBelowAmbient : null,
-    ...withArea(lightArea(light.area)),
+    ...withBeam(light.angle, light.innerAngle, lightArea(light.area)),
   }));
   const props: BoardPropRecord[] = [];
   for (const prop of layer.props.slice(0, BOARD_LAYER_LIMITS.props)) {
@@ -492,9 +492,19 @@ function projectLight(raw: Raw, emission: unknown, where: { x: number; y: number
     rotation: num(raw.rotation, 0),
     darkness: emission.darkness === true,
     activeBelowAmbient: gate,
-    ...withArea(lightArea(raw.area)),
+    ...withBeam(angle > 0 && angle < 360 ? angle : null, emission.innerAngle, lightArea(raw.area)),
   };
 }
 
 /** A surface light's area field, where it has one (a light over an area has no beam). */
+/**
+ * A beam's `innerAngle` for the wire, as Atlas's `beamInner` reads it: only for a light with a beam, finite, at least 0 and below the beam's angle
+ * (a light at full brightness out to its sides sends none), rounded to the hundredth. Nothing for a light over an area (it has no beam).
+ */
+function withInner(angle: number | null, inner: unknown): { innerAngle?: number } {
+  if (angle === null || typeof inner !== 'number' || !Number.isFinite(inner) || inner >= angle) return {};
+  return { innerAngle: Math.round(Math.max(0, inner) * 100) / 100 };
+}
 const withArea = (area: number[] | null): { area?: number[]; angle?: null } => (area ? { area, angle: null } : {});
+/** The surface light's fields, or the beam's inner angle for a light without an area. */
+const withBeam = (angle: number | null, inner: unknown, area: number[] | null): { area?: number[]; angle?: null; innerAngle?: number } => (area ? withArea(area) : withInner(angle, inner));

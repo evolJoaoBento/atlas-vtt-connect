@@ -78,6 +78,11 @@ export interface BoardLightRecord {
   intensity: number;
   animation: string | null;
   angle: number | null;
+  /**
+   * The width in degrees of a beam's full brightness (Atlas 0.22's `innerAngle`): at least 0 and below `angle`; absent for a light without a
+   * beam or one at full brightness out to its sides, and from an older plugin (the beam then fades by its soft edge alone).
+   */
+  innerAngle?: number;
   rotation: number;
   /** A light that darkens, and the ambient level below which it shines (Atlas's `activeBelowAmbient`). */
   darkness: boolean;

@@ -492,6 +492,25 @@ describe('projectBoard', () => {
     });
   });
 
+  it("a beam's inner angle goes with the light, only where it narrows the beam, and is checked on the wire", () => {
+    const beam = (emission: Record<string, unknown>) => projectBoard(state([], [{ id: 'b', x: 10, y: 10, emission: { bright: 5, dim: 20, ...emission } }]), 's1', leftHalf, {}, look, assets);
+    const sent = beam({ angle: 90, innerAngle: 30.456 });
+    expect(sent.lights[0]).toMatchObject({ angle: 90, innerAngle: 30.46 });
+    expect(isBoardExtras(sent)).toBe(true);
+    expect(beam({ angle: 90, innerAngle: 0 }).lights[0]!.innerAngle).toBe(0);
+    // None for a light all around, one as wide as its beam or wider, a stray value, and a light over an area.
+    for (const emission of [{ innerAngle: 30 }, { angle: 90, innerAngle: 90 }, { angle: 90, innerAngle: 200 }, { angle: 90, innerAngle: 'x' }, { angle: 90, innerAngle: Number.NaN }, { angle: 90 }]) {
+      expect(beam(emission).lights[0]).not.toHaveProperty('innerAngle');
+    }
+    const ring = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }];
+    expect(projectBoard(state([], [{ id: 'a', x: 10, y: 10, emission: { bright: 5, dim: 20, angle: 90, innerAngle: 30 }, area: ring }]), 's1', leftHalf, {}, look, assets).lights[0]).not.toHaveProperty('innerAngle');
+    const light = sent.lights[0]!;
+    expect(isBoardExtras({ ...sent, lights: [{ ...light, innerAngle: -1 }] })).toBe(false);
+    expect(isBoardExtras({ ...sent, lights: [{ ...light, innerAngle: '30' }] })).toBe(false);
+    // An older plugin sends none.
+    expect(isBoardExtras({ ...sent, lights: [{ ...light, innerAngle: undefined }] })).toBe(true);
+  });
+
   describe('light zones', () => {
     const zone = (id: string, x: number, ambient: number, extra: Record<string, unknown> = {}) => ({ id, kind: 'light-zone', polygon: [{ x, y: 100 }, { x: x + 100, y: 100 }, { x: x + 100, y: 200 }, { x, y: 200 }], ambient, ...extra });
     const withZones = (zones: unknown[], lighting: Record<string, unknown> = { enabled: true, ambient: 0.8, ambientColor: null }) => ({ objects: { walls: {}, lights: {}, tokens: {}, lightZones: Object.fromEntries(zones.map((z) => [(z as { id: string }).id, z])) }, lighting }) as never;
