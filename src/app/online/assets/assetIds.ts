@@ -153,6 +153,8 @@ export function boardAssetIds(board: BoardExtras | null): string[] {
     // The props picture and the models of its brushes.
     for (const brush of painted.settings?.props ?? []) for (const id of brush.props) if (isAssetId(id)) ids.add(id);
   }
+  // The picture the fog wears.
+  if (isAssetId(board.fogLook?.picture)) ids.add(board.fogLook.picture);
   for (const layer of board.layers ?? []) {
     if (isAssetId(layer.image)) ids.add(layer.image);
     for (const wall of layer.walls) if (isAssetId(wall.door?.prop)) ids.add(wall.door.prop);

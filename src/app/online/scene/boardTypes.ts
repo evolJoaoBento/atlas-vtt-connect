@@ -350,6 +350,21 @@ export interface BoardWeather {
   density: number;
 }
 
+/** The most a tiled fog picture may be scaled (Atlas's `FOG_TILE_SCALES`), and the longest side a fog picture is read at (its `FOG_PICTURE_SIDE`). */
+export const BOARD_FOG_TILE_SCALES = { min: 0.1, max: 4 } as const;
+export const BOARD_FOG_PICTURE_SIDE = 4096;
+
+/**
+ * The picture the GM's fog wears where it covers (Atlas 0.22's fog look), as Atlas's file holds it (`fogLookForFile`) but with the picture by asset id,
+ * never its path: stretched over the map, or tiled at its own size times `scale`. Absent for plain fog.
+ */
+export interface BoardFogLook {
+  picture: string;
+  fit: 'stretch' | 'tile';
+  /** A tiled picture's scale (0.1 to 4); absent for a stretched one. */
+  scale?: number;
+}
+
 export interface BoardExtras {
   sceneId: string;
   walls: BoardWallRecord[];
@@ -381,6 +396,8 @@ export interface BoardExtras {
   below?: BoardBelow;
   /** The scene's weather where it has some, shown to players only over the ground they see; absent for none or from an older Connect. Sent with the first part only. */
   weather?: BoardWeather;
+  /** The picture the GM's fog wears, by asset id; absent for plain fog (or a picture not hashed yet) and from an older Connect. Sent with the first part only. */
+  fogLook?: BoardFogLook;
 }
 
 export interface BoardCamera {

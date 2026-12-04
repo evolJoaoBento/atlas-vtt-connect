@@ -124,6 +124,8 @@ export function sliceOf(snapshot: SceneSnapshot): Slice {
     (snapshot.objects as { lightZones?: unknown }).lightZones, (snapshot.objects as { levelSurfaces?: unknown }).levelSurfaces,
     // The scene's weather (`projectBoard`).
     (snapshot as { weather?: unknown }).weather,
+    // The fog's picture (`projectBoard`).
+    (snapshot as { fogLook?: unknown }).fogLook,
     ...levelStackSlice((snapshot as { levelStack?: unknown }).levelStack),
   ];
 }

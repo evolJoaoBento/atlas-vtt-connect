@@ -67,6 +67,21 @@ describe('stock Atlas stand-in', () => {
     expect(weather()).toBeUndefined();
   });
 
+  it("hands out the scene's fog look, and follows it as Atlas changes it (Atlas 0.22), for Tabletop's board players", () => {
+    const { app, atlas, a } = setup();
+    const extension = stockAtlasApi(app, atlas).connect(fakeConnectPlugin(app));
+    const look = (): unknown => (extension.views.snapshot('view-a') as { fogLook?: unknown } | null)?.fogLook;
+    const seen: unknown[] = [];
+    extension.views.subscribe('view-a', (snapshot) => seen.push((snapshot as { fogLook?: unknown }).fogLook));
+    expect(look()).toBeUndefined();
+    const mist = { kind: 'picture', path: 'Art/mist.png', fit: { mode: 'stretch' } };
+    a.scene.set({ fogLook: mist } as never);
+    expect(look()).toEqual(mist);
+    expect(seen.at(-1)).toEqual(mist);
+    a.scene.set({ fogLook: { ...mist, fit: { mode: 'tile', scale: 2 } } } as never);
+    expect(seen.at(-1)).toEqual({ ...mist, fit: { mode: 'tile', scale: 2 } });
+  });
+
   it("follows a map image Atlas replaced, on the scene's own map and on a level's (Atlas 0.10, 'Replace map image')", () => {
     const { app, atlas, a } = setup();
     const extension = stockAtlasApi(app, atlas).connect(fakeConnectPlugin(app));

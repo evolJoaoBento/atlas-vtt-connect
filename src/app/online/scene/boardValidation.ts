@@ -2,7 +2,7 @@
  * Checks for the board messages (`boardTypes.ts`). Shared with the web player page, so it imports only wire files.
  * Ids that assignment treats specially are refused, as for the scene.
  */
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
+import { BOARD_FOG_TILE_SCALES, BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
 import { isSceneId } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
@@ -235,6 +235,11 @@ const isWeather = (value: unknown): boolean => isFields(value) && Object.keys(va
   && typeof value.kind === 'string' && value.kind.length >= 1 && value.kind.length <= 20
   && isNumber(value.direction) && isNumber(value.speed) && isNumber(value.density);
 
+/** The fog's picture: an asset id and how it lies (a scale only for a tiled one, within Atlas's limits). */
+const isFogLook = (value: unknown): boolean => isFields(value) && isSceneId(value.picture) && (value.fit === 'stretch' || value.fit === 'tile')
+  && Object.keys(value).length === (value.scale === undefined ? 2 : 3)
+  && (value.scale === undefined || (value.fit === 'tile' && isNumber(value.scale) && value.scale >= BOARD_FOG_TILE_SCALES.min && value.scale <= BOARD_FOG_TILE_SCALES.max));
+
 /** One part of a scene's board extras. */
 export function isBoardExtras(value: unknown): value is BoardExtras {
   if (!isFields(value) || !isSceneId(value.sceneId)) return false;
@@ -252,6 +257,7 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.openings === undefined || isList(value.openings, BOARD_OPENING_LIMITS.openings, isOpening))
     && (value.below === undefined || isBelow(value.below))
     && (value.weather === undefined || isWeather(value.weather))
+    && (value.fogLook === undefined || isFogLook(value.fogLook))
     && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor)
     && [lighting.exploredColor, lighting.unexploredColor].every((color) => color === undefined || (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)));
 }

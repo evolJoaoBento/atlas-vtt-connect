@@ -69,6 +69,8 @@ interface StockSceneState {
   tokenSettings?: Partial<TokenSettings>;
   /** Atlas 0.22's scene weather (`readSceneWeather` reads it); an older Atlas has none. */
   weather?: unknown;
+  /** Atlas 0.22's fog look (`FogLook`: plain, or a picture of the vault); an older Atlas has none. */
+  fogLook?: unknown;
   remoteView?: unknown;
 }
 interface StockViewport {
@@ -236,6 +238,8 @@ function snapshot(view: StockView, presented: StockPresentedScene | null, level?
     ...(state.tokenSettings ? { tokenSettings: state.tokenSettings } : {}),
     // The scene's weather, for Tabletop's board players (`projectBoard`); the stores keep it by reference.
     ...(state.weather ? { weather: state.weather } : {}),
+    // The fog's picture, for Tabletop's board players (`projectBoard`): the vault path stays here, players get an asset id.
+    ...(state.fogLook ? { fogLook: state.fogLook } : {}),
     // The levels besides the one shown, for what players are shown through its openings (`projectBelow`): the records of every level, by reference; the tokens of the levels below never go as they are.
     ...(hasLevels(state.levels) ? { levelStack: Object.freeze({ levels: state.levels, viewed: shownLevel(state.levels, viewed), surfaces: (state.objects as { levelSurfaces?: unknown }).levelSurfaces, tokens: state.objects.tokens }) } : {}),
   });
@@ -256,7 +260,7 @@ function camera(view: StockView): ViewCamera | null {
 function snapshotSlice(view: StockView, presented: StockPresentedScene | null): readonly unknown[] {
   const s = view.atlasStore.getState();
   return [snapshotTabId(view, presented), s.mapPath, s.mapLoaded, s.isMapLoading, s.background, s.grid, s.objects.tokens, s.objects.texts, s.objects.drawings, (s.objects as { pins?: unknown }).pins,
-    s.objects.fog, s.widgetSettings, s.widgetValues, s.initiative, s.initiativeTrackerOpen, s.lighting, s.tokenSettings, s.weather,
+    s.objects.fog, s.widgetSettings, s.widgetValues, s.initiative, s.initiativeTrackerOpen, s.lighting, s.tokenSettings, s.weather, s.fogLook,
     // Walls and lights: Tabletop's 3D board shows players doors opening and lights.
     (s.objects as { walls?: unknown }).walls, (s.objects as { lights?: unknown }).lights,
     // Atlas 0.14's rooms, whose outline stands as walls.
