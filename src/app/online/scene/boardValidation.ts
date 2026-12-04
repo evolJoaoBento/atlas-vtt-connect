@@ -3,7 +3,7 @@
  * Ids that assignment treats specially are refused, as for the scene.
  */
 import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
-import { isFogLook, isSceneId } from './sceneValidation';
+import { isFogLook, isSceneId, isWeather } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
 type Fields = Record<string, unknown>;
@@ -226,14 +226,6 @@ function isLayer(value: unknown): boolean {
     && (value.water === undefined || isWater(value.water, BOARD_WATER_LIMITS.layer))
     && (value.shapes === undefined || isShapes(value.shapes, BOARD_SHAPE_LIMITS.layerBytes));
 }
-
-/**
- * The weather: its four fields and nothing else, a kind of at most a short id (one this page does not know reads as none, as Atlas reads it:
- * a newer Connect's kind must not cost the whole board), and numbers that are numbers (brought into range by the reader, as Atlas's own).
- */
-const isWeather = (value: unknown): boolean => isFields(value) && Object.keys(value).length === 4
-  && typeof value.kind === 'string' && value.kind.length >= 1 && value.kind.length <= 20
-  && isNumber(value.direction) && isNumber(value.speed) && isNumber(value.density);
 
 /** One part of a scene's board extras. */
 export function isBoardExtras(value: unknown): value is BoardExtras {

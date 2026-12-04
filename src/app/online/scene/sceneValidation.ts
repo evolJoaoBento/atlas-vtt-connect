@@ -169,10 +169,18 @@ export function isFogLook(value: unknown): boolean {
     && (value.scale === undefined || (value.fit === 'tile' && isNumber(value.scale) && value.scale >= BOARD_FOG_TILE_SCALES.min && value.scale <= BOARD_FOG_TILE_SCALES.max));
 }
 
+/**
+ * The weather: its four fields and nothing else, a kind of at most a short id (one this page does not know reads as none, as Atlas reads it:
+ * a newer Connect's kind must not cost the whole scene or board), and numbers that are numbers (brought into range by the reader, as Atlas's own).
+ */
+export const isWeather = (value: unknown): boolean => isFields(value) && Object.keys(value).length === 4
+  && typeof value.kind === 'string' && value.kind.length >= 1 && value.kind.length <= 20
+  && isNumber(value.direction) && isNumber(value.speed) && isNumber(value.density);
+
 function isPlayerMap(value: unknown): boolean {
   return isFields(value) && nullable(isString)(value.asset) && inRange(SCENE_RANGES.mapSize)(value.width)
     && inRange(SCENE_RANGES.mapSize)(value.height) && inRange(SCENE_RANGES.cellSize)(value.cellSize) && optional(isMapMatrix)(value.matrix)
-    && optional(isLiquids)(value.liquids) && optional(isAssetId)(value.video) && optional(isFogLook)(value.fogLook);
+    && optional(isLiquids)(value.liquids) && optional(isAssetId)(value.video) && optional(isFogLook)(value.fogLook) && optional(isWeather)(value.weather);
 }
 
 function isPlayerGrid(value: unknown): boolean {
