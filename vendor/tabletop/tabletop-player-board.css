@@ -1592,12 +1592,48 @@ body.atlas-tabletop-player-window .view-header {
   white-space: nowrap;
 }
 
+/* Video portraits (`videoPortrait.ts`): a token whose art is a video plays in its card. Atlas's styles dress an `img` in a card and nothing
+   else (initiative-panel.scss, initiative-tracker-compact.scss), so the same rules stand here for `video`. */
+.atlas-initiative-card--turn-flash .atlas-initiative-card__art video { animation: atlas-initiative-turn-swell .7s linear var(--atlas-turn-flash-delay, 0ms) both; }
+@media (prefers-reduced-motion: reduce) { .atlas-initiative-card--turn-flash .atlas-initiative-card__art video { animation: none; } }
+.atlas-initiative-card--tile .atlas-initiative-card__art video { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter .12s ease-out; }
+.atlas-initiative-card--tile .atlas-initiative-card__art--framed video { transform: scale(1.4); transform-origin: 50% 45%; }
+.atlas-initiative-panel:has(.atlas-initiative-card--active, .atlas-initiative-side--active) .atlas-initiative-card--tile:not(.atlas-initiative-card--active, :hover, .atlas-initiative-card--preview-hover) .atlas-initiative-card__art video { filter: brightness(.86) saturate(.9); }
+.atlas-initiative-side--active .atlas-initiative-card--tile:not(.atlas-initiative-card--sitting-out) .atlas-initiative-card__art video { filter: none; }
+.atlas-initiative-tracker .atlas-initiative-card--tile:is(:hover, .atlas-initiative-card--preview-hover) .atlas-initiative-card__art video { filter: brightness(1.12); transition-duration: 0s; }
+.atlas-initiative-tracker--compact .atlas-initiative-card__backdrop video {
+  position: absolute; top: 0; right: 0; width: 75%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: .75; filter: brightness(.85);
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, rgba(0, 0, 0, .45) 50%, #000 90%); mask-image: linear-gradient(to right, transparent 8%, rgba(0, 0, 0, .45) 50%, #000 90%);
+  transition: opacity .12s ease-out, filter .12s ease-out;
+}
+.atlas-initiative-tracker--compact .atlas-initiative-card__backdrop--framed video { transform: scale(1.4); transform-origin: 50% 45%; }
+.atlas-initiative-tracker--compact .atlas-initiative-card:is(:hover, .atlas-initiative-card--preview-hover) .atlas-initiative-card__backdrop video { opacity: .95; filter: none; transition-duration: 0s; }
+
+/* Atlas's compact list shows at most 12 lines before it scrolls (its `$compact-visible-lines`, as its column's max-height); across a row the cap is
+   12 lines' width, 184 px each with the 4 px gap between. */
+.atlas-tabletop-atlas .tabletop-initiative-tracker.atlas-initiative-tracker--compact .atlas-initiative-panel__list { max-width: calc(12 * 184px + 11 * 4px); }
+
 /* The compact lines are as high as one line of text: the round at the row's end reads along it, not up its height. */
 .atlas-tabletop-atlas .tabletop-initiative-tracker.atlas-initiative-tracker--compact .atlas-initiative-panel__round { writing-mode: horizontal-tb; transform: none; align-items: center; padding: 0 12px 0 16px; }
 
-/* Where a dragged card would land: before or after the card it is over. */
-.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-card.tabletop-initiative-card--drop-before { box-shadow: -3px 0 0 0 var(--interactive-accent); }
-.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-card.tabletop-initiative-card--drop-after { box-shadow: 3px 0 0 0 var(--interactive-accent); }
+/* Cards and side headings are dragged by pointer (`rowDrag.ts`, Atlas 0.19's `useRowDrag`; Atlas's styles shiver, lift and pile them): nothing
+   under the pointer is selected as text while one is held, and a finger drags rather than scrolls. */
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-card,
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-side__label { user-select: none; -webkit-user-select: none; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-card { touch-action: none; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--arranges-sides .atlas-initiative-side__label { touch-action: none; }
+/* A side held by its heading (Atlas piles its cards under the heading in its column; in the row they pile beside it, and the cards
+   peeking out under the first peek out to its right). */
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] {
+  grid-auto-flow: column;
+  padding-bottom: 0;
+  padding-right: 8px;
+}
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] > .atlas-initiative-side__label { grid-area: 1 / 1; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] > .atlas-initiative-card { grid-area: 1 / 2; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] > .atlas-initiative-card:nth-child(3) { translate: 4px 3px; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] > .atlas-initiative-card:nth-child(4) { translate: 7px -3px; }
+.atlas-tabletop-atlas .tabletop-initiative-tracker .atlas-initiative-tracker__list--dragging-sides [data-side-place][data-held] > .atlas-initiative-card:nth-child(n + 5) { translate: 7px 0; }
 
 /* The Connect banner stands below the row while it is open. */
 .atlas-tabletop-initiative:not([hidden]) ~ .atlas-tabletop-banner { top: 164px; }
