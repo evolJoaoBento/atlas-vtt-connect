@@ -35,6 +35,9 @@ export const CONTROLLED_RING_COLOR = '#facc15';
 /** The ring around the token whose turn it is in a fight in turn order, for every player. */
 export const TURN_RING_COLOR = '#f8fafc';
 
+/** Milliseconds between the frames a token's video or animated picture asks for (25 a second: a video's rate, and above a picture's). */
+export const MOVING_ART_FRAME_MS = 40;
+
 export function createTokensLayer(options: { now?: () => number; reducedMotion?: () => boolean; minis?: MiniLayer } = {}): PlayerLayer {
   // Sorted once per change of the tokens, not on every frame; ids kept for the overlay.
   let sorted: { tokens: Readonly<Record<string, PlayerToken>>; list: Array<[string, PlayerToken]> } | null = null;
@@ -56,8 +59,12 @@ export function createTokensLayer(options: { now?: () => number; reducedMotion?:
   const emphasis = new TokenEmphasis(now, reducedMotion);
   // The 3D minis standing on tokens (the Tabletop extension's), over the art and under the bars and badges.
   const minis = options.minis ?? NO_MINIS;
+  // Whether the last frame drew moving art (a video, an animated picture): the layer then asks to be drawn again, at its own pace.
+  let moving = false;
+  const busy = (): boolean => glides.animating() || fills.animating() || entrances.animating() || downedFades.animating() || emphasis.animating() || minis.animating();
   return {
     draw(surface, frame): void {
+      let drawnMoving = false;
       const cellSize = frame.scene.map.cellSize;
       const stroke = computeTokenStrokeWidth(cellSize);
       const { controlled, positions, held, selected = null, hovered = null } = frame.overlay;
@@ -89,7 +96,7 @@ export function createTokensLayer(options: { now?: () => number; reducedMotion?:
         const ringScale = token.ringScale ?? 1;
         const ringRadius = getTokenRingCenterRadius(size * ringScale, stroke, ringScale);
         const downed = downedFades.progress(id, token.downed === true);
-        drawArt(surface, frame, token, size, stroke, ringRadius, downed);
+        if (drawArt(surface, frame, token, size, stroke, ringRadius, downed)) drawnMoving = true;
         if (token.mini) minis.add(id, token, token.x, token.y, size);
         if (controlled.has(id)) {
           surface.circle(token.x, token.y, ringRadius + stroke * 1.5, { stroke: CONTROLLED_RING_COLOR, lineWidth: stroke });
@@ -118,8 +125,11 @@ export function createTokensLayer(options: { now?: () => number; reducedMotion?:
       entrances.end();
       downedFades.end();
       emphasis.end();
+      moving = drawnMoving;
     },
-    animating: () => glides.animating() || fills.animating() || entrances.animating() || downedFades.animating() || emphasis.animating() || minis.animating(),
+    animating: () => moving || busy(),
+    // Alone, moving art is drawn at its own pace; with anything else animating the view draws every frame.
+    frameInterval: () => (busy() ? 0 : MOVING_ART_FRAME_MS),
     dispose: () => minis.dispose(),
   };
 }
@@ -130,10 +140,14 @@ export function createTokensLayer(options: { now?: () => number; reducedMotion?:
  * ring. Unframed (no ring): the whole artwork, contain-fitted, with neither (`syncTokenArtwork`). Only the art turns with
  * the token's rotation; the dome and ring stay upright, as Atlas rotates the sprite alone.
  */
-function drawArt(surface: ViewSurface, frame: LayerFrame, token: PlayerToken, size: number, stroke: number, _ringRadius: number, downed: number): void {
+function drawArt(surface: ViewSurface, frame: LayerFrame, token: PlayerToken, size: number, stroke: number, _ringRadius: number, downed: number): boolean {
   const radius = size / 2;
-  const art = frame.images(token.image);
+  // A video token's video, once it has come; else its picture (a still, or an animated picture, which plays as it is touched).
+  const clip = token.video ? frame.images(token.video) : null;
+  const art = clip?.touch ? clip : frame.images(token.image);
   const framed = token.ring !== null;
+  const moves = art?.touch !== undefined;
+  art?.touch?.();
   surface.push(token.x, token.y, (token.rotation * Math.PI) / 180, 1);
   if (art) {
     const fit = framed ? Math.max(size / art.width, size / art.height) : Math.min(size / art.width, size / art.height);
@@ -141,7 +155,9 @@ function drawArt(surface: ViewSurface, frame: LayerFrame, token: PlayerToken, si
     const height = art.height * fit;
     const clip = framed ? { x: 0, y: 0, radius } : null;
     surface.image(art.image, -width / 2, -height / 2, width, height, clip);
-    if (downed > 0) surface.image(art.image, -width / 2, -height / 2, width, height, clip, { lifeless: true, alpha: downed });
+    // The grey copy of a picture is made once: a moving one is dimmed by a flat grey disc instead.
+    if (downed > 0 && moves) surface.circle(0, 0, radius, { fill: '#4a4c50', alpha: downed * 0.7 });
+    else if (downed > 0) surface.image(art.image, -width / 2, -height / 2, width, height, clip, { lifeless: true, alpha: downed });
   } else {
     surface.circle(0, 0, radius, { fill: TOKEN_MARKER_COLOR });
   }
@@ -161,6 +177,8 @@ function drawArt(surface: ViewSurface, frame: LayerFrame, token: PlayerToken, si
     surface.downedEmblem(token.x, token.y, size * scale, downed * DOWNED_MOTION.emblemOpacity);
   }
   if (token.instance !== undefined) drawInstanceBadge(surface, token, size, stroke, token.instance);
+  // Whether this token's art moves: the view draws again for it.
+  return moves;
 }
 
 /**

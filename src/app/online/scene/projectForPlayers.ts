@@ -28,7 +28,7 @@ import {
   PLAYER_DIAGONAL_RULES, PLAYER_GRID_LINES, PLAYER_GRID_TYPES, PLAYER_HEX_NUMBERS, PLAYER_MEASUREMENT_MODES, PLAYER_UNIT_TYPES,
   type MapSize, type PlayerCondition, type PlayerSnapGrid, type PlayerGrid, type PlayerMap, type PlayerMeasurement, type PlayerPin, type PlayerScene, type PlayerToken,
 } from './sceneTypes';
-import { SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
+import { MAX_TOKEN_VIDEOS, SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
 import { fogLookOf } from './fogLook';
 import { weatherOf } from './weather';
 import { WIDGET_ICON_PATHS } from '../../types/widgetIcons';
@@ -139,7 +139,9 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
   const initiativeRules = context.initiativeRules ?? DEFAULT_INITIATIVE_RULES;
   // A token the player window does not show (unseen, or only sensed) is not sent, with its nameplate and bars; nor is
   // one kept beside the map (Atlas 0.9's `offMap`), which is no part of the map.
-  const seen = projectRecord(onMapTokens(objects?.tokens), (token, id) => (lighting && !lighting.seen(id) ? null : projectToken(token, id, context, cellSize)));
+  // The distinct videos of the tokens sent: a scene sends at most `MAX_TOKEN_VIDEOS` (Atlas plays no more at once).
+  const videos = new Set<string>();
+  const seen = projectRecord(onMapTokens(objects?.tokens), (token, id) => (lighting && !lighting.seen(id) ? null : projectToken(token, id, context, cellSize, videos)));
   const initiative = projectInitiative(state, listedTokenIds(seen, objects?.tokens, closed), context.rules, context.resources ?? NO_RESOURCES, initiativeRules, context.resourceShows ?? COLLECTION_SHOWS, context.assets);
   const tokens = withTokenLooks(withCombatantSides(seen, initiative, objects?.tokens), state);
   const fog = projectFog(objects?.fog, memo);
@@ -375,7 +377,15 @@ export function snapGridOfState(grid: GridState | null): PlayerSnapGrid | null {
   return { type: grid.type ?? 'square', size: grid.size, offsetX: grid.offsetX ?? 0, offsetY: grid.offsetY ?? 0 };
 }
 
-function projectToken(token: TokenEntity, id: string, context: ProjectionContext, cellSize: number): PlayerToken | null {
+/** A video token's video, beside its still (`image`): sent once it is hashed, for at most `MAX_TOKEN_VIDEOS` distinct videos in a scene. */
+function tokenVideo(path: unknown, assets: ProjectionContext['assets'], videos: Set<string>): { video?: string } {
+  const id = typeof path === 'string' ? assets.videoIdFor?.(path) ?? null : null;
+  if (id === null || (!videos.has(id) && videos.size >= MAX_TOKEN_VIDEOS)) return {};
+  videos.add(id);
+  return { video: id };
+}
+
+function projectToken(token: TokenEntity, id: string, context: ProjectionContext, cellSize: number, videos: Set<string>): PlayerToken | null {
   // The cell players draw a token's size with: the wire's grid size and map cell size, both clamped to this range.
   const wireCell = positiveOr(cellSize, DEFAULT_GRID_SIZE, SCENE_RANGES.cellSize);
   // Any truthy value hides, as in the local window (`playerSafeFrame`, `PlayerInitiativePanel`).
@@ -402,6 +412,7 @@ function projectToken(token: TokenEntity, id: string, context: ProjectionContext
     rotation: finiteOr(token.rotation, 0),
     layer: finiteOr(token.layer, 0),
     image: context.assets.idFor(token.imagePath),
+    ...tokenVideo(token.imagePath, context.assets, videos),
     ring: token.showRing === false ? null : textOr(token.ringColor, DEFAULT_RING),
     conditions: character ? projectConditions(token, context.conditions ?? []) : [],
     name: character && rules.showTokenNameplates ? displayName(character) : null,

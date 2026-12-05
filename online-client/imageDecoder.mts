@@ -8,6 +8,8 @@ import { isVideoMime, type AssetMime } from '../src/app/online/assets/assetIds';
 import type { DecodedImage } from '../src/app/online/assets/AssetLoader';
 import { imageDimensions } from '../src/app/imageProcessing/imageDimensions';
 import { shrunkSize } from '../src/app/online/assets/imageShrink';
+import { isAnimatedImage } from '../src/app/imageProcessing/animatedImages';
+import { openAnimatedPicture, type PictureDecoderClass, type PictureTools } from '../src/app/online/assets/animatedPicture';
 
 async function viaImageElement(blob: Blob): Promise<DecodedImage | null> {
   const url = URL.createObjectURL(blob);
@@ -27,8 +29,10 @@ async function viaImageElement(blob: Blob): Promise<DecodedImage | null> {
 const VIDEO_READY_MS = 15_000;
 
 /**
- * An animated map: a muted, looping `<video>` the map layer draws from every frame. Not in the page: it is only a picture
- * source for the canvas, and never has controls or sound. Null when the browser cannot play the file.
+ * An animated map's or token's video: a muted, looping `<video>` the map layer (or the token's) draws from every frame. Not
+ * in the page: it is only a picture source for the canvas, and never has controls or sound. Null when the browser cannot
+ * play the file. It is not started here: the layer that draws it starts it (a token's video through `touch`, which
+ * pauses it again a moment after the last draw), so one that no view draws costs no decoding.
  */
 async function viaVideoElement(blob: Blob): Promise<DecodedImage | null> {
   const url = URL.createObjectURL(blob);
@@ -54,9 +58,33 @@ async function viaVideoElement(blob: Blob): Promise<DecodedImage | null> {
     release();
     return null;
   }
-  // A browser may refuse to start a video nobody asked for; the layer asks again when it draws a paused one.
-  await video.play().catch(() => undefined);
-  return { image: video, width: video.videoWidth, height: video.videoHeight, release };
+  let resting = 0;
+  const touch = (): void => {
+    if (video.paused) void video.play().catch(() => undefined);
+    window.clearTimeout(resting);
+    resting = window.setTimeout(() => video.pause(), VIDEO_REST_MS);
+  };
+  return { image: video, width: video.videoWidth, height: video.videoHeight, release: () => { window.clearTimeout(resting); release(); }, touch };
+}
+
+/** How long after the last draw a token's video goes on playing. */
+const VIDEO_REST_MS = 400;
+
+/** The window's own parts for an animated picture. */
+function pictureTools(): PictureTools {
+  return {
+    decoder: (window as unknown as { ImageDecoder?: PictureDecoderClass }).ImageDecoder,
+    canvas: (width, height) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      return context ? { canvas, context } : null;
+    },
+    now: () => performance.now(),
+    setTimeout: (run, ms) => window.setTimeout(run, ms),
+    clearTimeout: (handle) => window.clearTimeout(handle),
+  };
 }
 
 /**
@@ -67,6 +95,11 @@ async function viaVideoElement(blob: Blob): Promise<DecodedImage | null> {
 export async function decodeImage(bytes: ArrayBuffer, mime: AssetMime, maxSide = Infinity): Promise<DecodedImage | null> {
   const blob = new Blob([bytes], { type: mime });
   if (isVideoMime(mime)) return viaVideoElement(blob);
+  // A picture of more than one frame plays where the browser decodes frames one by one; elsewhere (and on failure) it is its first frame.
+  if ((mime === 'image/gif' || mime === 'image/png' || mime === 'image/webp') && isAnimatedImage(bytes)) {
+    const moving = await openAnimatedPicture(bytes, mime, maxSide, pictureTools()).catch(() => null);
+    if (moving) return moving;
+  }
   if (mime === 'image/svg+xml' || typeof createImageBitmap !== 'function') return viaImageElement(blob);
   try {
     const size = Number.isFinite(maxSide) ? await imageDimensions(blob).catch(() => null) : null;

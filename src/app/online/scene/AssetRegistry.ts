@@ -12,7 +12,7 @@ import type { AssetFile, AssetIds, AssetInfo, ImageFiles } from './sceneContract
 export type { AssetFile, AssetIds, AssetInfo, ImageFiles, ImageFileStat } from './sceneContracts';
 
 export const IMAGE_TOO_LARGE_NOTICE = 'This image is too large to send to online players.';
-export const VIDEO_TOO_LARGE_NOTICE = 'An animated map over 64 MB is shown to online players as a still.';
+export const VIDEO_TOO_LARGE_NOTICE = 'An animated map or token over 64 MB is shown to online players as a still.';
 export const IMAGE_REDUCED_NOTICE = 'A map image over 64 MB is sent to online players as a smaller copy.';
 
 export interface AssetRegistryOptions {
@@ -25,7 +25,7 @@ export interface AssetRegistryOptions {
 
 interface PathEntry {
   path: string;
-  /** An animated map's video itself, not the still `read` gives for its path. */
+  /** An animated map's or token's video itself, not the still `read` gives for its path. */
   raw: boolean;
   mtime: number;
   size: number;
@@ -74,7 +74,7 @@ export class AssetRegistry implements AssetIds {
     return null;
   }
 
-  /** An animated map's video as it is (MP4 or WebM, up to the file limit), for the view that plays it; null for any other file. */
+  /** An animated map's or token's video as it is (MP4 or WebM, up to the file limit), for the view that plays it; null for any other file. */
   videoIdFor(path: string | null | undefined): string | null {
     if (this.disposed || typeof path !== 'string') return null;
     const mime = videoMimeForPath(path);

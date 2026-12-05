@@ -169,6 +169,11 @@ export interface PlayerToken {
   rotation: number;
   layer: number;
   image: string | null;
+  /**
+   * A video token's art itself (an asset id), played over its still `image` by a view that can; absent for any other token
+   * and from an older GM. At most `MAX_TOKEN_VIDEOS` distinct videos go in a scene.
+   */
+  video?: string;
   /** Ring colour; null when the token shows no ring. */
   ring: string | null;
   conditions: PlayerCondition[];

@@ -201,6 +201,7 @@ function isPlayerToken(value: unknown): boolean {
     && optional(isResources)(value.resources) && optional(isWheels)(value.wheels) && optional(isBoolean)(value.downed) && optional(oneOf(PLAYER_SIDES))(value.side)
     && optional((n: unknown) => Number.isInteger(n) && inRange(SCENE_RANGES.instance)(n))(value.instance)
     && optional(inRange(SCENE_RANGES.ringScale))(value.ringScale) && optional(isPlayerMini)(value.mini)
+    && optional(isAssetId)(value.video)
     && optional(inRange(SCENE_RANGES.elevation))(value.elevation) && optional(isSpeed)(value.speed);
 }
 

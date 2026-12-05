@@ -120,7 +120,7 @@ export async function sha256Id(bytes: ArrayBuffer): Promise<string> {
 /**
  * The fingerprints a scene shows: the map's first, then the tokens' in record order (each one's art, then its mini), then the
  * initiative list's own art, each once.
- * `minis: false` leaves the minis' models out, for a player view that does not draw them (the web page); `video: false`, the map's video.
+ * `minis: false` leaves the minis' models out, for a player view that does not draw them (the web page); `video: false`, the map's video and the videos of tokens.
  */
 export function sceneAssetIds(scene: PlayerScene | null, options: { minis?: boolean; video?: boolean } = {}): string[] {
   if (!scene) return [];
@@ -138,6 +138,8 @@ export function sceneAssetIds(scene: PlayerScene | null, options: { minis?: bool
   if (isAssetId(scene.handout?.asset)) ids.add(scene.handout.asset);
   // An animated map's video comes last, so its size never holds up the still, the tokens or the handout; `video: false` for a view that plays none.
   if (options.video !== false && isAssetId(scene.map.video)) ids.add(scene.map.video);
+  // Then the videos of the tokens that are one (each token's still is among its art above).
+  if (options.video !== false) for (const token of Object.values(scene.tokens)) if (isAssetId(token.video)) ids.add(token.video);
   return [...ids];
 }
 

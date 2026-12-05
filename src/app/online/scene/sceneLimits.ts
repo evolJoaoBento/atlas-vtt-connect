@@ -17,6 +17,9 @@ export function withMeasurementDefaults(measurement: Partial<PlayerMeasurement> 
 }
 
 /** Bounds both sides hold scene data to; the projection clips to them so its output always validates. */
+/** Distinct videos a scene's tokens send players: Atlas plays at most this many token videos at once on a desktop. */
+export const MAX_TOKEN_VIDEOS = 16;
+
 export const SCENE_LIMITS = {
   idLength: 128,
   stringLength: 512,

@@ -42,7 +42,7 @@ export interface AssetFile {
 /** What the projection needs: a fingerprint for a path, or null. */
 export interface AssetIds {
   idFor(path: string | null | undefined): string | null;
-  /** The fingerprint of an animated map's video itself (`idFor` gives its still); null for any other file, or while it is hashed. */
+  /** The fingerprint of an animated map's or token's video itself (`idFor` gives its still); null for any other file, or while it is hashed. */
   videoIdFor?(path: string | null | undefined): string | null;
 }
 

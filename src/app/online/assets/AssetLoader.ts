@@ -25,6 +25,11 @@ export interface DecodedImage {
   release(): void;
   /** Not decoded (a file only the 3D board reads, by its URL): `image` is a stand-in, never drawn. */
   urlOnly?: boolean;
+  /**
+   * Moving art (a token's video, an animated picture): a view that draws it says so on every frame, and it plays on while
+   * it is touched and rests, holding its frame, a moment after the last touch. Absent for an image that stands still.
+   */
+  touch?(): void;
 }
 
 /**
