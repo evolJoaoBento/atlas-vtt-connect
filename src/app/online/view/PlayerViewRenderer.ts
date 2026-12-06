@@ -38,6 +38,8 @@ export interface PlayerViewRendererOptions {
   layers: Record<SceneLayer, PlayerLayer>;
   /** The scene's weather: drawn over the drawings and under the fog, as Atlas's players see it (`createWeatherLayer`); none without it. */
   weather?: PlayerLayer;
+  /** The bodies of the areas the walls cut (`createAreasLayer`): drawn under the fog and the weather, so they show only where the player sees; none without it. */
+  bodies?: PlayerLayer;
   /** Drawn over the scene and its fog, in order: the player's tools. */
   overlays?: readonly OverlayLayer[];
   requestFrame(draw: () => void): number;
@@ -62,7 +64,7 @@ export class PlayerViewRenderer {
   /** Until this time (`options.now`) a frame asked for only to keep a slow animation going waits: it is drawn when it has passed. */
   private pacedUntil = 0;
   /** Layers whose failure was already logged, so a broken one does not flood the console. */
-  private readonly failed = new Set<SceneLayer>();
+  private readonly failed = new Set<string>();
 
   constructor(private readonly options: PlayerViewRendererOptions) {}
 
@@ -129,7 +131,11 @@ export class PlayerViewRenderer {
     // open would show players what the GM hides. The camera is set again to drop any unmatched push.
     for (const name of SCENE_LAYER_ORDER) {
       // Under the fog, which hides what the players have not seen from it too.
-      if (name === 'fog') this.drawWeather(surface, frame, () => surface.setCamera(scale, width / 2 - view.centerX * scale, height / 2 - view.centerY * scale));
+      if (name === 'fog') {
+        const reset = (): void => surface.setCamera(scale, width / 2 - view.centerX * scale, height / 2 - view.centerY * scale);
+        this.drawUnderFog(this.options.bodies, 'bodies', surface, frame, reset);
+        this.drawWeather(surface, frame, reset);
+      }
       try {
         layers[name].draw(surface, frame);
       } catch (error) {
@@ -155,6 +161,20 @@ export class PlayerViewRenderer {
           console.error('[Atlas online] a tool overlay failed to draw', error);
         }
       }
+    }
+  }
+
+  /** Draws what lies under the fog beside the scene's layers (the areas' bodies): its failure hides nothing from the players, so the frame goes on without it. */
+  private drawUnderFog(layer: PlayerLayer | undefined, name: string, surface: ViewSurface, frame: LayerFrame, resetCamera: () => void): void {
+    if (!layer) return;
+    try {
+      layer.draw(surface, frame);
+    } catch (error) {
+      if (!this.failed.has(name)) {
+        this.failed.add(name);
+        console.error(`[Atlas online] the ${name} layer failed to draw`, error);
+      }
+      resetCamera();
     }
   }
 
@@ -204,7 +224,7 @@ export class PlayerViewRenderer {
   private animationGap(): number | null {
     if (this.options.camera.isMoving() || (this.options.overlays ?? []).some((overlay) => overlay.animating())) return 0;
     let gap: number | null = null;
-    const layers = [...SCENE_LAYER_ORDER.map((name) => this.options.layers[name]), ...(this.options.weather ? [this.options.weather] : [])];
+    const layers = [...SCENE_LAYER_ORDER.map((name) => this.options.layers[name]), ...(this.options.weather ? [this.options.weather] : []), ...(this.options.bodies ? [this.options.bodies] : [])];
     for (const layer of layers) {
       if (layer.animating?.() !== true) continue;
       const wanted = layer.frameInterval?.() ?? 0;

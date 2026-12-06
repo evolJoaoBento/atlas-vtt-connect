@@ -25,6 +25,7 @@ import type { MeasureChoice } from '../src/app/online/view/tools/MeasureTool';
 import { PlayerTools, type PlayerTool, type TemplateChange } from '../src/app/online/view/tools/PlayerTools';
 import { createToolsLayer } from '../src/app/online/view/tools/toolsLayer';
 import { createRangesLayer } from '../src/app/online/view/layers/rangesLayer';
+import { createAreasLayer } from '../src/app/online/view/layers/areasLayer';
 import { ViewInput } from '../src/app/online/view/ViewInput';
 import type { ViewSurface } from '../src/app/online/view/ViewSurface';
 import { whenTokenRingLoaded } from '../src/app/online/view/canvasSurface';
@@ -162,6 +163,8 @@ export class MapView {
       layers: createSceneLayers(options.minis ? { minis: options.minis } : {}),
       // Atlas's weather over the map, under the fog; no cost while the scene has none.
       weather: createWeatherLayer({ invalidate: () => this.renderer.invalidate() }),
+      // The areas the GM's walls cut, under the fog (Atlas lays their bodies under its lighting); no cost while the scene tells no cut.
+      bodies: createAreasLayer({ overlay: () => this.tools.overlay() }),
       // Read at draw time, once the tools exist.
       overlays: [createPinsLayer(), createRangesLayer(), createToolsLayer({ overlay: () => this.tools.overlay(), isAnimating: () => this.tools.isAnimating() })],
       requestFrame: (draw) => frames.request(draw),

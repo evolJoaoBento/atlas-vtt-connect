@@ -13,6 +13,7 @@ import {
   measureLabelAnchor, measureLabelBox, measureLabelFontSize, pathMidpoint,
 } from '@atlas-vtt/shared/draw';
 import { BEYOND_SPEED, DEFAULT_LASER_POINTER_SETTINGS } from '../../../../../packages/atlas-shared/src/index';
+import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { OverlayLayer } from '../layers/layerTypes';
 import { cssColor } from '../layers/tokenUiDrawing';
@@ -39,7 +40,7 @@ const FILAMENT = cssColor(FILAMENT_COLOR);
 
 export function createToolsLayer(tools: Pick<PlayerTools, 'overlay' | 'isAnimating'>): OverlayLayer {
   return {
-    draw: (surface, frame) => drawTools(surface, tools.overlay(), frame.zoom, frame.pixel, frame.dark ?? true),
+    draw: (surface, frame) => drawTools(surface, tools.overlay(), frame.zoom, frame.pixel, frame.dark ?? true, frame.scene.cuts),
     animating: () => tools.isAnimating(),
   };
 }
@@ -48,7 +49,7 @@ export function createToolsLayer(tools: Pick<PlayerTools, 'overlay' | 'isAnimati
  * `zoom`: screen pixels per world unit, as Atlas's viewport scale; `pixel`: a device pixel's size in world units; `dark`:
  * the labels in Atlas's dark-theme colours, or its light ones.
  */
-export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: number, pixel = zoom > 0 ? 1 / zoom : 1, dark = true): void {
+export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: number, pixel = zoom > 0 ? 1 / zoom : 1, dark = true, cuts: PlayerCuts | null | undefined = null): void {
   if (overlay.measure) drawMeasurement(surface, overlay.measure, zoom, dark);
   const ruler = overlay.ruler;
   if (ruler) {
@@ -60,7 +61,8 @@ export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: numb
     const middle = pathMidpoint(ruler.points);
     if (middle) drawLabel(surface, ruler.label, middle, zoom, dark);
   }
-  for (const template of overlay.templates) drawTemplate(surface, template, zoom, overlay.coneOpening, dark);
+  // An area the walls cut has its body under the fog (`areasLayer.ts`): only its size is told here.
+  for (const template of overlay.templates) drawTemplate(surface, template, zoom, overlay.coneOpening, dark, cuts !== null && cuts !== undefined && Object.hasOwn(cuts, template.id));
   for (const laser of overlay.lasers) drawLaser(surface, laser.trail, laser.head, laser.color, zoom, pixel, laser.size);
   for (const ring of overlay.pings) drawPingRing(surface, ring, zoom);
 }
@@ -69,11 +71,13 @@ export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: numb
  * A lasting template: its area filled faintly in its owner's colour and outlined, a line a broad translucent stroke,
  * with its size on Atlas's ruler label.
  */
-function drawTemplate(surface: ViewSurface, template: ShownTemplate, zoom: number, coneOpening: number, dark: boolean): void {
+function drawTemplate(surface: ViewSurface, template: ShownTemplate, zoom: number, coneOpening: number, dark: boolean, bodied = false): void {
   const unit = zoom > 0 ? 1 / zoom : 1;
   const { start, end, color } = template;
   const outline = templateOutline(template, coneOpening);
-  if (template.shape === 'circle') {
+  if (bodied) {
+    // Its body is cut by the walls and lies under the fog.
+  } else if (template.shape === 'circle') {
     const radius = Math.hypot(end.x - start.x, end.y - start.y);
     surface.circle(start.x, start.y, radius, { fill: color, alpha: 0.18 });
     surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 });
