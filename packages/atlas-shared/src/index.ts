@@ -202,3 +202,8 @@ export { MIST_GLSL } from './app/pixi/weather/glsl/mistGlsl';
 export { RAIN_GLSL } from './app/pixi/weather/glsl/rainGlsl';
 export { SAND_GLSL } from './app/pixi/weather/glsl/sandGlsl';
 export { SNOW_GLSL } from './app/pixi/weather/glsl/snowGlsl';
+
+// ── Range marks: the rings of Ranges and the range check, as Atlas draws them (Atlas 0.19; players are told them online) ──
+export { rangeOutline, outlinePointAt, type RangeOrigin, type RangeOutline } from './app/measure/rangeOutline';
+export { rangeCheckLine, rangeCheckText } from './app/measure/rangeCheck';
+export type { PlacedToken, TokenGrid } from './app/measure/tokenDistance';
