@@ -147,7 +147,7 @@ export const MIN_LABEL_PX = 16;
  * `MIN_LABEL_PX` (Atlas's online `readableLabelFontSize`): a player's view, fitted to the whole map, sits where Atlas's
  * cap would shrink it to dots.
  */
-function drawLabel(surface: ViewSurface, text: string, center: ScenePoint, zoom: number, dark: boolean): void {
+export function drawLabel(surface: ViewSurface, text: string, center: ScenePoint, zoom: number, dark: boolean): void {
   const size = Math.max(measureLabelFontSize(zoom), MIN_LABEL_PX / (zoom || 1));
   const font = `${size}px ${LABEL_FONT_FAMILY}`;
   const box = measureLabelBox(surface.measureText(text, font), size * LABEL_LINE_HEIGHT, center, zoom);
