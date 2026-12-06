@@ -16,6 +16,7 @@ import type { LightingSource } from './sceneLighting';
 import { SCENE_LIMITS } from './sceneLimits';
 import { addFogStats, fogOverRemoteLimits, fogStats, type FogStats } from './remoteFogLimits';
 import type { MapSize } from './sceneTypes';
+import type { GivenRanges } from './sceneRanges';
 
 export type { PresentedSceneSource } from '../atlas/presentedSource';
 export type { SceneSession } from './sceneContracts';
@@ -77,6 +78,10 @@ export interface BoardSource {
   subscribe(listener: () => void): () => void;
   /** Calls `listener` (often) while the GM's 3D camera moves; returns the stop. */
   subscribeCamera(listener: () => void): () => void;
+  /** What the GM's board tells players of its range marks on the map at `mapPath` (the rings of Ranges, the range check), or null for none; absent without a Tabletop that offers them. */
+  rangeMarks?(mapPath: string): GivenRanges | null;
+  /** Calls `listener` when what `rangeMarks` gives may have changed; returns the stop. */
+  subscribeRanges?(listener: () => void): () => void;
   /** The cutscene running on the GM's board (Tabletop's `api.cutscene`), or null; absent without a Tabletop that offers one. */
   cutscene?(): GmCutscene | null;
   /** Calls `listener` when `cutscene()` changed (started, stepped, changed scene, ended); returns the stop. */
@@ -174,11 +179,21 @@ export class FogCoverageCache {
   }
 }
 
+/** What the GM's board tells of its range marks on `mapPath`; a board that fails to answer tells none. */
+function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null): GivenRanges | null {
+  try {
+    return mapPath === null ? null : board.rangeMarks?.(mapPath) ?? null;
+  } catch (error) {
+    console.warn('[Atlas VTT Connect] Could not read the Tabletop range marks:', error);
+    return null;
+  }
+}
+
 /** What the projection needs of the presented scene besides the snapshot's slice. */
 export function sceneContext(
   snapshot: SceneSnapshot,
-  options: Pick<SceneProjectionOptions, 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceVisibility' | 'minis' | 'movement'>,
-): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement'> {
+  options: Pick<SceneProjectionOptions, 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceVisibility' | 'minis' | 'movement' | 'board'>,
+): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement' | 'ranges'> {
   const { mapPath } = snapshot;
   const mapAlignment = readAlignment((snapshot as { mapAlignment?: unknown }).mapAlignment);
   const coneAngle = options.coneAngle?.(mapPath);
@@ -195,5 +210,6 @@ export function sceneContext(
     ...(initiativeRules && { initiativeRules }),
     ...(options.minis ? { minis: options.minis.forMap(mapPath) } : {}),
     ...(options.movement ? { movement: options.movement(mapPath) } : {}),
+    ...(options.board?.rangeMarks ? { ranges: readGiven(options.board, mapPath) } : {}),
   };
 }

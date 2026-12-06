@@ -11,6 +11,7 @@ import { pairingNotice } from '../../packages/atlas-host/src/index';
 import { FUSION_PROTOCOL } from '../app/online/scene/boardTypes';
 import type { MiniPlacement } from '../app/online/scene/projectForPlayers';
 import type { BoardPose, BoardSource, MiniSource } from '../app/online/scene/sceneSources';
+import type { GivenRanges } from '../app/online/scene/sceneRanges';
 import type { MiniPainter } from '../app/online/view/minis/miniLayer';
 import type { BoardLook, GmCutscene } from '../app/online/scene/sceneContracts';
 import { isBoardCutscene, isCutsceneKeyName } from '../app/online/scene/boardValidation';
@@ -203,6 +204,17 @@ function boardApi(app: App, notify?: PairingNotify): TabletopBoardApi | null {
     && camera && typeof camera.camera === 'function' && typeof camera.onChange === 'function' ? api as TabletopBoardApi : null;
 }
 
+/** What Tabletop tells players of the GM's range marks (`api.rangeMarks`), when it has the shape Connect reads. */
+interface RangeMarksApi {
+  marks(mapPath: string): unknown;
+  onChange(listener: () => void): () => void;
+}
+
+function rangeMarksApi(api: TabletopBoardApi | null): RangeMarksApi | null {
+  const source = (api as { rangeMarks?: Partial<RangeMarksApi> } | null)?.rangeMarks;
+  return source && typeof source.marks === 'function' && typeof source.onChange === 'function' ? source as RangeMarksApi : null;
+}
+
 /** Tabletop's running cutscene (`api.cutscene`), when it has the shape Connect reads. */
 interface CutsceneApi {
   current(): unknown;
@@ -258,6 +270,8 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
   const cameraListeners = new Set<() => void>();
   const cutsceneListeners = new Set<() => void>();
   const cutsceneCameraListeners = new Set<() => void>();
+  const rangeListeners = new Set<() => void>();
+  let rangeMarks: RangeMarksApi | null = null;
   let api: TabletopBoardApi | null = null;
   let cutscenes: CutsceneApi | null = null;
   /** The session handed over, and Tabletop's release of it. */
@@ -292,6 +306,7 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
     for (const stop of stops.splice(0)) stop();
     api = next;
     cutscenes = null;
+    rangeMarks = null;
     if (api) {
       try {
         stops = [api.onBoardChange(() => emit()), api.gmCamera.onChange(() => emitTo(cameraListeners))];
@@ -309,8 +324,18 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
         console.warn('[Atlas VTT Connect] Could not follow the Tabletop cutscene:', error);
       }
     }
+    const marks = api ? rangeMarksApi(api) : null;
+    if (marks) {
+      try {
+        stops.push(marks.onChange(() => emitTo(rangeListeners)));
+        rangeMarks = marks;
+      } catch (error) {
+        console.warn('[Atlas VTT Connect] Could not follow the Tabletop range marks:', error);
+      }
+    }
     handOver();
     emit();
+    emitTo(rangeListeners);
     // A run that was going when Tabletop went away or came back is over or new: the sender reads it again.
     emitTo(cutsceneListeners);
   };
@@ -369,6 +394,22 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
         return null;
       }
     },
+    rangeMarks: (mapPath) => {
+      if (!rangeMarks) return null;
+      try {
+        const given = rangeMarks.marks(mapPath) as Partial<GivenRanges> | null;
+        if (!given || typeof given !== 'object') return null;
+        const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
+        return { state: given.state, rings: ids(given.rings), check: ids(given.check), ...(typeof given.color === 'string' ? { color: given.color } : {}) };
+      } catch (error) {
+        console.warn('[Atlas VTT Connect] Could not read the Tabletop range marks:', error);
+        return null;
+      }
+    },
+    subscribeRanges: (listener) => {
+      rangeListeners.add(listener);
+      return () => { rangeListeners.delete(listener); };
+    },
     subscribeCutscene: (listener) => {
       cutsceneListeners.add(listener);
       return () => { cutsceneListeners.delete(listener); };
@@ -399,6 +440,8 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
       cameraListeners.clear();
       cutsceneListeners.clear();
       cutsceneCameraListeners.clear();
+      rangeListeners.clear();
+      rangeMarks = null;
     },
   };
 }

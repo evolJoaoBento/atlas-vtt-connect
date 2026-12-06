@@ -31,6 +31,7 @@ import {
 import { MAX_TOKEN_VIDEOS, SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
 import { fogLookOf } from './fogLook';
 import { weatherOf } from './weather';
+import { rangesFor, type GivenRanges } from './sceneRanges';
 import { WIDGET_ICON_PATHS } from '../../types/widgetIcons';
 
 /** The part of a `SceneSnapshot` the projection reads; `mapPath` is the GM's own path and is never sent. */
@@ -80,6 +81,8 @@ export interface ProjectionContext {
   conditions?: readonly ConditionDefinition[];
   /** The image the GM shows players, or null; undefined where the session has no handouts (the field is then left out). */
   handout?: Handout | null;
+  /** What Tabletop's board tells players of the GM's range marks on this map (`rangeMarks`); null for none, undefined where there is no such board (the field is then left out). */
+  ranges?: GivenRanges | null;
   /**
    * The initiative rules of the map's collection, which decide whether the list is by sides before
    * a fight starts (`projectSides`); without them the default rules apply: turn order.
@@ -161,6 +164,8 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
     measurement: projectMeasurement(context.collectionGrid ?? null, state.grid, context.coneAngle, context.movement?.rules, context.rules, state.initiative?.isActive === true),
     // Only where the snapshot has pins (a stock Atlas's): an Atlas API's have none, and its stream stays as it was.
     ...(hasPins(objects) ? { pins: closed ? [] : projectPins(objects, visible, cellSize) } : {}),
+    // A mark standing on a token these players are not sent is left out: the wire carries no token to check it by.
+    ...(context.ranges !== undefined ? { ranges: curtained || closed ? null : rangesFor(context.ranges, (id) => Object.hasOwn(tokens, id)) } : {}),
     ...(context.handout !== undefined ? { handout: context.handout && !curtained ? { asset: context.assets.idFor(context.handout.path), title: context.handout.title } : null } : {}),
   };
 }
