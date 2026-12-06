@@ -16,6 +16,7 @@ import type { LightingSource } from './sceneLighting';
 import { SCENE_LIMITS } from './sceneLimits';
 import { addFogStats, fogOverRemoteLimits, fogStats, type FogStats } from './remoteFogLimits';
 import type { MapSize } from './sceneTypes';
+import type { GivenCuts } from './sceneCuts';
 import type { GivenRanges } from './sceneRanges';
 
 export type { PresentedSceneSource } from '../atlas/presentedSource';
@@ -82,6 +83,10 @@ export interface BoardSource {
   rangeMarks?(mapPath: string): GivenRanges | null;
   /** Calls `listener` when what `rangeMarks` gives may have changed; returns the stop. */
   subscribeRanges?(listener: () => void): () => void;
+  /** Where the GM's board says walls cut its kept areas on the map at `mapPath` (for a 2D page, which has no walls), or null for none; absent without a Tabletop that offers them. */
+  measureCuts?(mapPath: string): GivenCuts | null;
+  /** Calls `listener` when what `measureCuts` gives may have changed; returns the stop. */
+  subscribeCuts?(listener: () => void): () => void;
   /** The cutscene running on the GM's board (Tabletop's `api.cutscene`), or null; absent without a Tabletop that offers one. */
   cutscene?(): GmCutscene | null;
   /** Calls `listener` when `cutscene()` changed (started, stepped, changed scene, ended); returns the stop. */
@@ -179,6 +184,16 @@ export class FogCoverageCache {
   }
 }
 
+/** Where the GM's board says walls cut its kept areas on `mapPath`; a board that fails to answer tells none. */
+function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string | null): GivenCuts | null {
+  try {
+    return mapPath === null ? null : board.measureCuts?.(mapPath) ?? null;
+  } catch (error) {
+    console.warn('[Atlas VTT Connect] Could not read the Tabletop measure cuts:', error);
+    return null;
+  }
+}
+
 /** What the GM's board tells of its range marks on `mapPath`; a board that fails to answer tells none. */
 function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null): GivenRanges | null {
   try {
@@ -193,7 +208,7 @@ function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | nul
 export function sceneContext(
   snapshot: SceneSnapshot,
   options: Pick<SceneProjectionOptions, 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceVisibility' | 'minis' | 'movement' | 'board'>,
-): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement' | 'ranges'> {
+): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement' | 'ranges' | 'cuts'> {
   const { mapPath } = snapshot;
   const mapAlignment = readAlignment((snapshot as { mapAlignment?: unknown }).mapAlignment);
   const coneAngle = options.coneAngle?.(mapPath);
@@ -211,5 +226,6 @@ export function sceneContext(
     ...(options.minis ? { minis: options.minis.forMap(mapPath) } : {}),
     ...(options.movement ? { movement: options.movement(mapPath) } : {}),
     ...(options.board?.rangeMarks ? { ranges: readGiven(options.board, mapPath) } : {}),
+    ...(options.board?.measureCuts ? { cuts: readCutsGiven(options.board, mapPath) } : {}),
   };
 }

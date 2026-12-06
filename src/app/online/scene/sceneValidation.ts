@@ -360,6 +360,8 @@ const FIELD_CHECKS: Record<SceneFieldKey, Check> = {
   handout: nullable(isPlayerHandout),
   // Never refuses a scene: malformed marks are left out by the reader (`readRanges`), the scene beside them still reads.
   ranges: () => true,
+  // The same: `readCuts` leaves a malformed area out.
+  cuts: () => true,
 };
 /** A measure's `tabletop` field: one `readExtra` reads, of a bounded size, its rules and words well formed. */
 function isMeasureExtra(value: unknown): boolean {
@@ -394,7 +396,7 @@ const RECORD_CHECKS: Record<SceneRecordKey, Check> = {
 export function isPlayerSceneBody(value: unknown): boolean {
   return isFields(value) && isSceneId(value.sceneId)
     // An older GM sends no measurement; the mirror fills it in.
-    && SCENE_FIELD_KEYS.every((key) => (Object.hasOwn(value, key) ? FIELD_CHECKS[key](value[key]) : key === 'measurement' || key === 'pins' || key === 'handout' || key === 'ranges'))
+    && SCENE_FIELD_KEYS.every((key) => (Object.hasOwn(value, key) ? FIELD_CHECKS[key](value[key]) : key === 'measurement' || key === 'pins' || key === 'handout' || key === 'ranges' || key === 'cuts'))
     && isRecordOf(value.tokens, isPlayerToken) && isRecordOf(value.texts, isPlayerText)
     // Absent from a body made before measures were sent: the mirror then has none.
     && optional((measures: unknown) => isRecordOf(measures, isPlayerMeasure))(value.measures);

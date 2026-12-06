@@ -40,6 +40,8 @@ export interface MapTemplate {
   kind?: 'template' | 'spell' | 'area';
   /** Atlas's look of the area. */
   effect?: string;
+  /** An area that walls do not stop (Atlas's `walls: false`): the 3D board draws it whole. */
+  uncut?: true;
 }
 
 const isCoordinate = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e7;

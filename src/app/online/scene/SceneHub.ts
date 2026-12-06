@@ -87,6 +87,8 @@ export class SceneHub extends SlotReads implements SessionHandler {
       this.options.board?.subscribe(() => this.rulesChanged()) ?? (() => undefined),
       // The GM's board told players other range marks (or none): every scene in use shows them.
       this.options.board?.subscribeRanges?.(() => this.rulesChanged()) ?? (() => undefined),
+      // The GM's board told players other cuts of the kept areas by walls (or none): every scene in use shows them.
+      this.options.board?.subscribeCuts?.(() => this.rulesChanged()) ?? (() => undefined),
       // A collection's dice look (or the default's) changed: every scene in use reads its own again.
       this.options.diceLook?.watch(() => { for (const slot of this.slots.values()) slot.readLook(); }) ?? (() => undefined),
       assignments.onChange(() => { this.update(); this.changes.emit({ kind: 'assignments' }); }),

@@ -31,6 +31,7 @@ import {
 import { MAX_TOKEN_VIDEOS, SCENE_LIMITS, SCENE_RANGES } from './sceneLimits';
 import { fogLookOf } from './fogLook';
 import { weatherOf } from './weather';
+import { cutsFor, type GivenCuts } from './sceneCuts';
 import { rangesFor, type GivenRanges } from './sceneRanges';
 import { WIDGET_ICON_PATHS } from '../../types/widgetIcons';
 
@@ -83,6 +84,8 @@ export interface ProjectionContext {
   handout?: Handout | null;
   /** What Tabletop's board tells players of the GM's range marks on this map (`rangeMarks`); null for none, undefined where there is no such board (the field is then left out). */
   ranges?: GivenRanges | null;
+  /** Where Tabletop's board says walls cut the kept areas of this map (`measureCuts`); null for none, undefined where there is no such board (the field is then left out). */
+  cuts?: GivenCuts | null;
   /**
    * The initiative rules of the map's collection, which decide whether the list is by sides before
    * a fight starts (`projectSides`); without them the default rules apply: turn order.
@@ -148,6 +151,7 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
   const initiative = projectInitiative(state, listedTokenIds(seen, objects?.tokens, closed), context.rules, context.resources ?? NO_RESOURCES, initiativeRules, context.resourceShows ?? COLLECTION_SHOWS, context.assets);
   const tokens = withTokenLooks(withCombatantSides(seen, initiative, objects?.tokens), state);
   const fog = projectFog(objects?.fog, memo);
+  const measures = projectMeasures((objects as { measures?: unknown } | undefined)?.measures, { closed, seen: (tokenId) => Object.hasOwn(tokens, tokenId) });
   return {
     sceneId: context.sceneId,
     map: projectMap(curtained ? null : state.background, cellSize, context, curtained ? undefined : (objects as { liquids?: unknown } | undefined)?.liquids, curtained ? undefined : state.fogLook, curtained || closed ? undefined : state.weather),
@@ -158,7 +162,7 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
     texts: closed ? {} : projectTexts(objects?.texts, visible),
     drawings: closed ? {} : projectDrawings(objects?.drawings, visible, memo),
     // Atlas's kept measures (areas, rulers, auras, kept spells and templates), as Atlas's players' picture shows them.
-    measures: projectMeasures((objects as { measures?: unknown } | undefined)?.measures, { closed, seen: (tokenId) => Object.hasOwn(tokens, tokenId) }),
+    measures,
     widgets: curtained ? [] : projectWidgets(state, context.rules),
     initiative: curtained ? null : initiative,
     measurement: projectMeasurement(context.collectionGrid ?? null, state.grid, context.coneAngle, context.movement?.rules, context.rules, state.initiative?.isActive === true),
@@ -166,6 +170,8 @@ export function projectForPlayers(state: ProjectionInput, context: ProjectionCon
     ...(hasPins(objects) ? { pins: closed ? [] : projectPins(objects, visible, cellSize) } : {}),
     // A mark standing on a token these players are not sent is left out: the wire carries no token to check it by.
     ...(context.ranges !== undefined ? { ranges: curtained || closed ? null : rangesFor(context.ranges, (id) => Object.hasOwn(tokens, id)) } : {}),
+    // Only for an area these players are sent, and one that walls stop.
+    ...(context.cuts !== undefined ? { cuts: curtained || closed ? null : cutsFor(context.cuts, measures) } : {}),
     ...(context.handout !== undefined ? { handout: context.handout && !curtained ? { asset: context.assets.idFor(context.handout.path), title: context.handout.title } : null } : {}),
   };
 }

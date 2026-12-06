@@ -44,7 +44,7 @@ export function templatesOfMeasures(measures: Readonly<Record<string, PlayerMeas
   for (const [id, kept] of Object.entries(measures)) {
     const measure = placed(kept, look.tokenAt);
     if (!measure) continue;
-    const shared = { owner: measure.owner ?? readExtra(measure)?.owner ?? GM_LASER_ID, color: measure.color ?? look.accent, kind: measureKind(measure), ...(measure.effect !== undefined ? { effect: measure.effect } : {}) };
+    const shared = { owner: measure.owner ?? readExtra(measure)?.owner ?? GM_LASER_ID, color: measure.color ?? look.accent, kind: measureKind(measure), ...(measure.effect !== undefined ? { effect: measure.effect } : {}), ...(measure.walls === false ? { uncut: true as const } : {}) };
     if (measure.shape === 'ruler') {
       for (let leg = 0; leg + 1 < measure.points.length; leg++) {
         templates.push({ id: `${id}:${leg}`, shape: 'line', start: measure.points[leg]!, end: measure.points[leg + 1]!, ruler: true, ...shared });

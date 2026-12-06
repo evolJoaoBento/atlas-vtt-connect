@@ -9,6 +9,7 @@ import type { ControlMessage } from '../protocol';
 import { fogStats, fogOverRemoteLimits } from './remoteFogLimits';
 import { keepFogIdentity } from './fogIdentity';
 import { applyPatch } from './sceneDiff';
+import { readCuts } from './sceneCuts';
 import { readRanges } from './sceneRanges';
 import { withMeasurementDefaults } from './sceneLimits';
 import type { PlayerDrawing, PlayerFogOp, PlayerScene, PlayerSceneBody } from './sceneTypes';
@@ -146,6 +147,7 @@ export class PlayerSceneMirror {
       ...(body.pins ? { pins: body.pins } : {}),
       ...(body.handout !== undefined ? { handout: body.handout } : {}),
       ...(body.ranges !== undefined ? { ranges: readRanges(body.ranges) } : {}),
+      ...(body.cuts !== undefined ? { cuts: readCuts(body.cuts) } : {}),
       fog: keepFogIdentity(this.current?.fog, toRecord(pending.fog)), drawings: toRecord(pending.drawings),
     });
   }
@@ -167,7 +169,7 @@ export class PlayerSceneMirror {
 
   /** A patch from an older GM may set a measurement without every field. */
   private withDefaults(scene: PlayerScene): PlayerScene {
-    return { ...scene, measurement: withMeasurementDefaults(scene.measurement), ...(scene.ranges !== undefined ? { ranges: readRanges(scene.ranges) } : {}) };
+    return { ...scene, measurement: withMeasurementDefaults(scene.measurement), ...(scene.ranges !== undefined ? { ranges: readRanges(scene.ranges) } : {}), ...(scene.cuts !== undefined ? { cuts: readCuts(scene.cuts) } : {}) };
   }
 
   /** A message did not follow the last one: drop it and any half-received snapshot, keep the scene shown. */

@@ -11,6 +11,7 @@ import { pairingNotice } from '../../packages/atlas-host/src/index';
 import { FUSION_PROTOCOL } from '../app/online/scene/boardTypes';
 import type { MiniPlacement } from '../app/online/scene/projectForPlayers';
 import type { BoardPose, BoardSource, MiniSource } from '../app/online/scene/sceneSources';
+import type { GivenCuts } from '../app/online/scene/sceneCuts';
 import type { GivenRanges } from '../app/online/scene/sceneRanges';
 import type { MiniPainter } from '../app/online/view/minis/miniLayer';
 import type { BoardLook, GmCutscene } from '../app/online/scene/sceneContracts';
@@ -215,6 +216,17 @@ function rangeMarksApi(api: TabletopBoardApi | null): RangeMarksApi | null {
   return source && typeof source.marks === 'function' && typeof source.onChange === 'function' ? source as RangeMarksApi : null;
 }
 
+/** Where Tabletop says walls cut the kept areas (`api.measureCuts`), when it has the shape Connect reads. */
+interface MeasureCutsApi {
+  cuts(mapPath: string): unknown;
+  onChange(listener: () => void): () => void;
+}
+
+function measureCutsApi(api: TabletopBoardApi | null): MeasureCutsApi | null {
+  const source = (api as { measureCuts?: Partial<MeasureCutsApi> } | null)?.measureCuts;
+  return source && typeof source.cuts === 'function' && typeof source.onChange === 'function' ? source as MeasureCutsApi : null;
+}
+
 /** Tabletop's running cutscene (`api.cutscene`), when it has the shape Connect reads. */
 interface CutsceneApi {
   current(): unknown;
@@ -271,7 +283,9 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
   const cutsceneListeners = new Set<() => void>();
   const cutsceneCameraListeners = new Set<() => void>();
   const rangeListeners = new Set<() => void>();
+  const cutListeners = new Set<() => void>();
   let rangeMarks: RangeMarksApi | null = null;
+  let measureCuts: MeasureCutsApi | null = null;
   let api: TabletopBoardApi | null = null;
   let cutscenes: CutsceneApi | null = null;
   /** The session handed over, and Tabletop's release of it. */
@@ -307,6 +321,7 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
     api = next;
     cutscenes = null;
     rangeMarks = null;
+    measureCuts = null;
     if (api) {
       try {
         stops = [api.onBoardChange(() => emit()), api.gmCamera.onChange(() => emitTo(cameraListeners))];
@@ -333,9 +348,19 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
         console.warn('[Atlas VTT Connect] Could not follow the Tabletop range marks:', error);
       }
     }
+    const cuts = api ? measureCutsApi(api) : null;
+    if (cuts) {
+      try {
+        stops.push(cuts.onChange(() => emitTo(cutListeners)));
+        measureCuts = cuts;
+      } catch (error) {
+        console.warn('[Atlas VTT Connect] Could not follow the Tabletop measure cuts:', error);
+      }
+    }
     handOver();
     emit();
     emitTo(rangeListeners);
+    emitTo(cutListeners);
     // A run that was going when Tabletop went away or came back is over or new: the sender reads it again.
     emitTo(cutsceneListeners);
   };
@@ -406,6 +431,20 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
         return null;
       }
     },
+    measureCuts: (mapPath) => {
+      if (!measureCuts) return null;
+      try {
+        const given = measureCuts.cuts(mapPath);
+        return given && typeof given === 'object' && !Array.isArray(given) ? given as GivenCuts : null;
+      } catch (error) {
+        console.warn('[Atlas VTT Connect] Could not read the Tabletop measure cuts:', error);
+        return null;
+      }
+    },
+    subscribeCuts: (listener) => {
+      cutListeners.add(listener);
+      return () => { cutListeners.delete(listener); };
+    },
     subscribeRanges: (listener) => {
       rangeListeners.add(listener);
       return () => { rangeListeners.delete(listener); };
@@ -441,7 +480,9 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
       cutsceneListeners.clear();
       cutsceneCameraListeners.clear();
       rangeListeners.clear();
+      cutListeners.clear();
       rangeMarks = null;
+      measureCuts = null;
     },
   };
 }
