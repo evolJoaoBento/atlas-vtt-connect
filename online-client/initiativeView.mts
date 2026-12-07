@@ -49,11 +49,15 @@ export interface InitiativeViewOptions {
   images(assetId: string): DecodedImage | null;
   /** Called with the token of a combatant a player clicked (Atlas 0.9.1: the click finds the token); without it the cards do nothing. */
   onFind?: (tokenId: string) => void;
+  /** The tokens this player controls: their cards read "You", the ones on the map and the ones waiting beside it alike (Atlas 0.21.2). */
+  controlled?: () => ReadonlySet<string>;
 }
 
 /** What a card is drawn from, besides its entry. */
 interface CardLook {
   token: PlayerToken | undefined;
+  /** The card is the player's own: a token they control. */
+  mine?: boolean;
   /** The card is the turn's (a fight in turn order, the entry's own turn). */
   active: boolean;
 }
@@ -112,7 +116,12 @@ export class InitiativeView {
       const id = entryTokenId(entry);
       return id !== undefined && Object.hasOwn(scene.tokens, id) ? scene.tokens[id] : undefined;
     };
-    const key = JSON.stringify([initiative, initiative.entries.map((entry) => this.portraitKey(tokenOf(entry), entry.image))]);
+    const controlled = this.options.controlled?.();
+    const mineOf = (entry: PlayerInitiativeEntry): boolean => {
+      const id = entryTokenId(entry);
+      return controlled !== undefined && id !== undefined && controlled.has(id);
+    };
+    const key = JSON.stringify([initiative, initiative.entries.map((entry) => [this.portraitKey(tokenOf(entry), entry.image), mineOf(entry)])]);
     if (key === this.drawn && !force) return;
     this.drawn = key;
     panel.hidden = false;
@@ -132,13 +141,13 @@ export class InitiativeView {
         const members = initiative.entries.filter((entry) => listedSide(scene.tokens, entry) === row.id);
         if (members.length === 0) continue;
         // By sides the turn is the side's, so no card holds it alone.
-        list.append(this.group(row.name, row.turn === true, false, members.map((entry) => this.card(entry, { token: tokenOf(entry), active: false }))));
+        list.append(this.group(row.name, row.turn === true, false, members.map((entry) => this.card(entry, { token: tokenOf(entry), mine: mineOf(entry), active: false }))));
       }
     } else {
       // In turn order, a combatant that delayed its turn is listed apart, after the order, as Atlas's list does.
       const waiting = initiative.entries.filter((entry) => entry.delayed === true);
-      list.append(...initiative.entries.filter((entry) => entry.delayed !== true).map((entry) => this.card(entry, { token: tokenOf(entry), active: initiative.active })));
-      if (waiting.length > 0) list.append(this.group(DELAYED_LABEL, false, true, waiting.map((entry) => this.card(entry, { token: tokenOf(entry), active: false }))));
+      list.append(...initiative.entries.filter((entry) => entry.delayed !== true).map((entry) => this.card(entry, { token: tokenOf(entry), mine: mineOf(entry), active: initiative.active })));
+      if (waiting.length > 0) list.append(this.group(DELAYED_LABEL, false, true, waiting.map((entry) => this.card(entry, { token: tokenOf(entry), mine: mineOf(entry), active: false }))));
     }
     const children: HTMLElement[] = [surface, list];
     // The cards scrolled past the list's start fade under a shade; with no round at the end, one there as well.
@@ -320,7 +329,7 @@ export class InitiativeView {
     return art;
   }
 
-  private card(entry: PlayerInitiativeEntry, { token, active }: CardLook): HTMLElement {
+  private card(entry: PlayerInitiativeEntry, { token, mine, active }: CardLook): HTMLElement {
     const doc = this.options.panel.ownerDocument;
     const card = doc.createElement('div');
     card.className = 'atlas-initiative-card atlas-initiative-card--tile';
@@ -369,15 +378,24 @@ export class InitiativeView {
       card.classList.add('atlas-initiative-card--defeated');
       card.append(this.skull());
     }
-    // Atlas's badge shows the token's look-alike number.
-    if (token?.instance !== undefined) {
+    // Atlas's badge shows the token's look-alike number, and "You" marks the player's own.
+    if (mine === true || token?.instance !== undefined) {
       const marks = doc.createElement('span');
       marks.className = 'atlas-initiative-card__marks';
-      const instance = doc.createElement('span');
-      instance.className = 'atlas-initiative-card__instance-badge';
-      instance.textContent = String(token.instance);
-      instance.setAttribute('aria-label', `Number ${token.instance}`);
-      marks.append(instance);
+      if (mine === true) {
+        const you = doc.createElement('span');
+        you.className = 'atlas-initiative-card__you-badge';
+        you.textContent = 'You';
+        marks.append(you);
+        card.classList.add('atlas-initiative-card--mine');
+      }
+      if (token?.instance !== undefined) {
+        const instance = doc.createElement('span');
+        instance.className = 'atlas-initiative-card__instance-badge';
+        instance.textContent = String(token.instance);
+        instance.setAttribute('aria-label', `Number ${token.instance}`);
+        marks.append(instance);
+      }
       card.append(marks);
     }
     if (!art && entry.name) {

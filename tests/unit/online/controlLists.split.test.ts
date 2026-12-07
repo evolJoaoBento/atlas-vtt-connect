@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { character, splitWorld, tab, TOKEN, type RawPlayer, type SplitWorld } from './splitFixtures';
+import { character, splitWorld, tab, TOKEN, VIEW, type RawPlayer, type SplitWorld } from './splitFixtures';
 import { listsOf, tokenPart } from './splitParts';
+import { createDefaultInitiativeState } from './sceneFixtures';
 import type { TokenControlHost } from '../../../src/app/online/control/TokenControlHost';
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -92,5 +93,29 @@ describe('ControlLists with a split party', () => {
     const { [TOKEN.b]: _gone, ...rest } = scene.objects.tokens;
     w.atlas.views.update('gm', { objects: { ...scene.objects, tokens: rest } });
     expect(host.control.tokensOf(ben.playerId)).toEqual([TOKEN.a]);
+  });
+
+  it('keeps a token waiting beside the map in the list while its combatant shows in the initiative list (Atlas 0.21.2)', async () => {
+    const { w, host, ben } = await party();
+    void w.hub.assign(ben.playerId, tab('b'));
+    await vi.advanceTimersByTimeAsync(0);
+    const wolf = character('bridgewolf', -105, 35, { offMap: true } as never);
+    const entry = (tokenId: string, order: number) => ({ id: `e-${tokenId}`, tokenId, name: tokenId, initiative: 10 - order, initiativeModifier: 0, imagePath: '', isActive: false, isNPC: false, order });
+    host.control.set('bridgewolf', ben.playerId, true);
+    // Beside the map and not in the initiative list: no part of the scene, so nothing of it is told.
+    w.editTokens({ bridgewolf: wolf });
+    await w.tick();
+    expect(listsOf(ben).at(-1)).toEqual([TOKEN.b]);
+    // Its combatant listed: the player is told the token is theirs.
+    const scene = w.atlas.views.sceneOf(VIEW)!;
+    w.atlas.views.update(VIEW, { initiativeTrackerOpen: true, initiative: { ...createDefaultInitiativeState(), isActive: true, round: 1, entries: [entry(TOKEN.b, 0), entry('bridgewolf', 1)] }, objects: scene.objects });
+    await w.tick();
+    await w.tick();
+    expect(listsOf(ben).at(-1)).toEqual([TOKEN.b, 'bridgewolf']);
+    // Hidden by the GM: gone from the list again.
+    w.editTokens({ bridgewolf: { ...wolf, isHidden: true } as never });
+    await w.tick();
+    await w.tick();
+    expect(listsOf(ben).at(-1)).toEqual([TOKEN.b]);
   });
 });

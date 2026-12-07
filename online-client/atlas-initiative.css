@@ -51,6 +51,7 @@
 @media (prefers-reduced-motion:reduce){.atlas-initiative-card--active{animation:none}}
 .atlas-initiative-card__avatar-wrapper{position:relative;flex-shrink:0}
 .atlas-initiative-card__instance-badge,.atlas-initiative-card__hidden-badge{position:absolute;bottom:-2px;left:-4px;min-width:calc(18px * var(--atlas-initiative-scale, 1));height:calc(18px * var(--atlas-initiative-scale, 1));border-radius:9999px;background:#000;border:1.5px solid #555;color:#fff;font-size:calc(11px * var(--atlas-initiative-scale, 1));font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box;z-index:2;pointer-events:none}
+.atlas-initiative-card__you-badge{height:calc(16px * var(--atlas-initiative-scale, 1));border-radius:5px;background:var(--interactive-accent,#7c5cff);color:var(--text-on-accent,#fff);font-size:calc(10px * var(--atlas-initiative-scale, 1));font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;pointer-events:none}
 .atlas-initiative-card__hidden-badge{inset:-2px -4px auto auto;padding:0;pointer-events:auto}
 .atlas-initiative-card__hidden-badge svg{width:12px;height:12px}
 .atlas-initiative-card__portrait{width:calc(48px * var(--atlas-initiative-scale, 1))}

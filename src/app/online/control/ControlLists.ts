@@ -63,12 +63,17 @@ export class ControlLists implements SessionHandler {
     this.sent.delete(player.playerId);
   }
 
-  /** The player's tokens; while split, only those their own scene's projection shows (P5). */
+  /**
+   * The player's tokens; while split, only those their own scene's projection shows (P5): on its map, or waiting beside it
+   * as a combatant its initiative list shows (Atlas 0.21.2: such a player still knows the token is theirs).
+   */
   private listOf(playerId: string): string[] {
     const tokenIds = this.options.control.tokensOf(playerId);
     if (!this.options.projection.splitActive()) return tokenIds;
-    const tokens = this.options.projection.slotOf(playerId)?.lastSent?.tokens ?? {};
-    return tokenIds.filter((tokenId) => Object.hasOwn(tokens, tokenId));
+    const sent = this.options.projection.slotOf(playerId)?.lastSent;
+    const tokens = sent?.tokens ?? {};
+    const listed = new Set((sent?.initiative?.entries ?? []).map((entry) => entry.tokenId));
+    return tokenIds.filter((tokenId) => Object.hasOwn(tokens, tokenId) || listed.has(tokenId));
   }
 
   private scenesChanged(change: SlotChange): void {

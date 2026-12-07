@@ -32,8 +32,11 @@ export function turnOf(scene: PlayerScene | null, controlled: ReadonlySet<string
   const entry = initiative.entries.find((candidate) => candidate.isActive);
   // A combatant without a token (a player at the table, an enemy added by name) has the turn, but no token of theirs does.
   const tokenId = entry ? entryTokenId(entry) : undefined;
-  if (!entry || tokenId === undefined || !scene.tokens[tokenId]) return NO_TURN;
+  if (!entry || tokenId === undefined) return NO_TURN;
+  // A token that waits beside the map is no part of the scene, yet its player's turn is told all the same (Atlas 0.21.2): the list holds it only
+  // while the GM shows it, and the player controls it as any other.
   const mine = controlled.has(tokenId);
+  if (!mine && !scene.tokens[tokenId]) return NO_TURN;
   return { tokenId, mine, name: mine ? scene.tokens[tokenId]?.name ?? entry.name : null };
 }
 
@@ -62,8 +65,8 @@ export function nextTurnOf(scene: PlayerScene | null, controlled: ReadonlySet<st
     // The next to act has no token of theirs: it is not this player's turn that comes.
     const tokenId = entryTokenId(entry);
     if (tokenId === undefined) return NO_TURN;
-    if (!scene.tokens[tokenId]) continue;
     const mine = controlled.has(tokenId);
+    if (!mine && !scene.tokens[tokenId]) continue;
     return { tokenId, mine, name: mine ? scene.tokens[tokenId]?.name ?? entry.name : null };
   }
   return NO_TURN;

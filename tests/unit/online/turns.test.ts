@@ -26,7 +26,7 @@ describe('whose turn it is', () => {
   it('nobody before a fight, without a list or for a token players do not see', () => {
     expect(turnOf(withInitiative({ round: 1, active: false, entries: [entry('a', true)] }), new Set(['a']))).toBe(NO_TURN);
     expect(turnOf(withInitiative(null), new Set(['a']))).toBe(NO_TURN);
-    expect(turnOf(withInitiative({ round: 1, active: true, entries: [entry('gone', true)] }), new Set(['gone']))).toBe(NO_TURN);
+    expect(turnOf(withInitiative({ round: 1, active: true, entries: [entry('gone', true)] }), new Set(['a']))).toBe(NO_TURN);
     expect(turnNotice(NO_TURN)).toBeNull();
   });
 
@@ -58,5 +58,19 @@ describe('whose turn it is', () => {
     expect(nextTurnOf(withInitiative({ round: 1, active: false, entries: [entry('b', true), entry('a')] }), new Set(['a']))).toBe(NO_TURN);
     expect(nextTurnOf(withInitiative(null), new Set(['a']))).toBe(NO_TURN);
     expect(nextTurnOf(withInitiative({ round: 1, active: true, entries: [entry('a', true)] }), new Set(['a']))).toBe(NO_TURN);
+  });
+
+  it('tells the turn of a token waiting beside the map, to its player alone (Atlas 0.21.2)', () => {
+    // `wolf` is no token of the scene (kept beside the map), yet its combatant is in the list.
+    const scene = withInitiative({ round: 1, active: true, entries: [entry('a'), entry('wolf', true), entry('b')] });
+    expect(turnOf(scene, new Set(['wolf']))).toEqual({ tokenId: 'wolf', mine: true, name: null });
+    expect(turnNotice(turnOf(scene, new Set(['wolf'])))).toBe('Your turn');
+    // Anyone else learns nothing of it.
+    expect(turnOf(scene, new Set(['a']))).toBe(NO_TURN);
+    // The turn before it says it is next; a token that is not theirs is still skipped.
+    const before = withInitiative({ round: 1, active: true, entries: [entry('a', true), entry('ghost'), entry('wolf')] });
+    expect(nextTurnOf(before, new Set(['wolf']))).toEqual({ tokenId: 'wolf', mine: true, name: null });
+    expect(turnNotice(turnOf(before, new Set(['wolf'])), nextTurnOf(before, new Set(['wolf'])))).toBe('Your turn is next');
+    expect(nextTurnOf(before, new Set(['a'])).mine).toBe(false);
   });
 });

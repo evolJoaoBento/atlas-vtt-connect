@@ -203,4 +203,25 @@ describe('finding a combatant on the map (Atlas 0.9.1)', () => {
     expect(card.classList.contains('is-findable')).toBe(false);
     expect(() => card.click()).not.toThrow();
   });
+
+  it('reads "You" on the cards of their own tokens, on the map or waiting beside it, and redraws when they change', () => {
+    let controlled = new Set<string>();
+    const panel = document.createElement('div');
+    document.body.replaceChildren(panel);
+    const view = new InitiativeView({ panel, images: () => null, controlled: () => controlled });
+    const scene = playerScene({ initiative: { round: 1, active: true, entries: [entry('ana', { isActive: true }), entry('orc'), entry('wolf')] }, tokens: { orc: playerToken({ side: 'opponents' }), ana: playerToken({ side: 'players' }) } });
+    const youOf = (): Array<string | undefined> => [...panel.querySelectorAll('.atlas-initiative-card')].map((card) => card.querySelector('.atlas-initiative-card__you-badge')?.textContent ?? undefined);
+    view.update(scene);
+    expect(youOf()).toEqual([undefined, undefined, undefined]);
+    // `wolf` has no token in the scene: it waits beside the map.
+    controlled = new Set(['wolf']);
+    view.update(scene);
+    expect(youOf()).toEqual([undefined, undefined, 'You']);
+    controlled = new Set(['ana', 'wolf']);
+    view.update(scene);
+    expect(youOf()).toEqual(['You', undefined, 'You']);
+    controlled = new Set();
+    view.update(scene);
+    expect(youOf()).toEqual([undefined, undefined, undefined]);
+  });
 });

@@ -197,7 +197,7 @@ export class MapView {
     this.note = options.note && options.requestNote
       ? new NoteView({ ...options.note, ...(options.active ? { active: options.active } : {}), ...(options.doc ? { doc: options.doc } : {}) })
       : null;
-    this.initiative = options.initiative ? new InitiativeView({ panel: options.initiative, images: options.images, onFind: (tokenId) => this.findToken(tokenId) }) : null;
+    this.initiative = options.initiative ? new InitiativeView({ panel: options.initiative, images: options.images, onFind: (tokenId) => this.findToken(tokenId), controlled: () => this.moves.overlay().controlled }) : null;
     this.preview = options.statblockPreview ? new StatblockPreviewView(options.statblockPreview) : null;
     options.canvas.dataset.tool = this.shownTool.tool;
     this.bind();
@@ -240,6 +240,8 @@ export class MapView {
   /** The tokens this player controls, from the GM's latest list. */
   setControlled(tokenIds: readonly string[]): void {
     this.moves.setControlled(tokenIds);
+    // Their cards read "You".
+    this.initiative?.update(this.scene);
   }
 
   /** Whether the player is admitted: only then can tokens be dragged and tools send. */

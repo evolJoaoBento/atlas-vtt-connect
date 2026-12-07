@@ -80,7 +80,7 @@ export class BoardSceneView implements SceneViewport {
     const extra = { ...(options.active ? { active: options.active } : {}), ...(options.doc ? { doc: options.doc } : {}) };
     this.hoverCard = new HoverCardView(options.hoverCard);
     this.preview = new StatblockPreviewView(options.statblockPreview);
-    this.initiative = new InitiativeView({ panel: options.initiative, images: (id) => options.image(id), onFind: (tokenId) => this.findToken(tokenId) });
+    this.initiative = new InitiativeView({ panel: options.initiative, images: (id) => options.image(id), onFind: (tokenId) => this.findToken(tokenId), controlled: () => new Set(this.controlled) });
     this.handout = new HandoutView({ ...options.handout, ...(options.active ? { active: options.active } : {}) });
     this.note = options.requestNote ? new NoteView({ ...options.note, ...extra }) : null;
     this.board = options.factory.create(options.parent, {
@@ -148,6 +148,7 @@ export class BoardSceneView implements SceneViewport {
     this.controlled = tokenIds;
     this.board.setControlled(tokenIds);
     this.updateTurn();
+    this.initiative.update(this.scene);
   }
 
   setConnected(connected: boolean): void { this.board.setConnected(connected); }
