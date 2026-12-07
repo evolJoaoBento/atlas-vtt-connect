@@ -163,7 +163,7 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
       if (extras.lights.length >= BOARD_PART_LIMITS.lights) break;
       const where = point(raw);
       if (!isObj(raw) || !isSceneId(raw.id) || !where || !visible.shows(at(where.x, where.y))) continue;
-      const light = projectLight(raw as Raw, raw.emission, where, look);
+      const light = projectLight(raw, raw.emission, where, look);
       if (light) extras.lights.push(light);
     }
   }
