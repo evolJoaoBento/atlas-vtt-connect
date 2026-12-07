@@ -146,6 +146,11 @@ export interface BoardLook {
   readonly layers?: ReadonlyArray<BoardLayerLook>;
   /** The map's painted water and its motion; absent for none, or from an older Tabletop. */
   readonly water?: BoardWater;
+  /** The lights the GM's kept areas give, as Atlas's placed lights' records; absent for none, while no Tabletop board shows the map, or from an older Tabletop. */
+  readonly areaLights?: ReadonlyArray<{
+    id: string; x: number; y: number; rotation: number; area?: ReadonlyArray<{ x: number; y: number }>;
+    emission: { bright: number; dim: number; color: string; intensity: number; animation: string; angle?: number; innerAngle?: number; darkness?: boolean };
+  }>;
   /** The raised shapes on the level shown; absent for none, or from an older Tabletop. */
   readonly shapes?: ReadonlyArray<BoardShapeLook>;
   /** The ground round the map; absent from an older Tabletop. */

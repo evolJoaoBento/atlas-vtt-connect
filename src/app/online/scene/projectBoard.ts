@@ -7,7 +7,7 @@
  * shapes of the level shown go where players see any of them; the ground round the map always (it shows nothing of it).
  */
 import type { Shows } from './FogCoverage';
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_PART_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
@@ -155,6 +155,17 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
     if (!id || !Object.hasOwn(sentTokens, id) || raw.offMap === true) continue;
     const light = projectLight(raw, raw.light, point(raw), look);
     if (light) extras.lights.push(light);
+  }
+  // The lights the GM's kept areas give (Atlas's `measureLights`; Tabletop's board works them out and tells them in the look, as it tells the
+  // heights): on a lit scene, standing where players see, hidden areas' too (the GM hid the mark, not the fire), as many as the board takes.
+  if (extras.lighting.enabled) {
+    for (const raw of look?.areaLights ?? []) {
+      if (extras.lights.length >= BOARD_PART_LIMITS.lights) break;
+      const where = point(raw);
+      if (!isObj(raw) || !isSceneId(raw.id) || !where || !visible.shows(at(where.x, where.y))) continue;
+      const light = projectLight(raw as Raw, raw.emission, where, look);
+      if (light) extras.lights.push(light);
+    }
   }
   for (const prop of look?.props ?? []) {
     if (!visible.shows(at(prop.x, prop.y))) continue;

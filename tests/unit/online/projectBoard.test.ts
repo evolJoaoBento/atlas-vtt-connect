@@ -573,3 +573,34 @@ describe('projectBoard', () => {
     });
   });
 });
+
+describe('projectBoard: the lights the GM kept areas give', () => {
+  const given = (areaLights: unknown[]): BoardLook => ({ ...look, areaLights } as never);
+  const circle = { id: 'measure:a', x: 100, y: 100, rotation: 0, emission: { bright: 10, dim: 25, color: '#ffaa33', intensity: 1, animation: 'torch' } };
+  const cone = { id: 'measure:c', x: 200, y: 100, rotation: 90, emission: { bright: 5, dim: 15, color: '#88aaff', intensity: 1, animation: 'none', angle: 60, innerAngle: 20 } };
+  const square = { id: 'measure:s', x: 300, y: 100, rotation: 0, area: [{ x: 250, y: 50 }, { x: 350, y: 50 }, { x: 350, y: 150 }, { x: 250, y: 150 }], emission: { bright: 5, dim: 10, color: '#ffffff', intensity: 1, animation: 'none' } };
+  const dark = { id: 'measure:d', x: 400, y: 100, rotation: 0, emission: { bright: 0, dim: 10, color: '#000000', intensity: 1, animation: 'none', darkness: true } };
+
+  it('go with the map own lights, as the same records, where players see them', () => {
+    const sent = projectBoard(state([]), 's1', all, {}, given([circle, cone, square, dark]), assets);
+    expect(sent.lights.map((light) => light.id)).toEqual(['measure:a', 'measure:c', 'measure:s', 'measure:d']);
+    expect(sent.lights[0]).toEqual({ id: 'measure:a', x: 100, y: 100, height: null, color: '#ffaa33', bright: 10, dim: 25, intensity: 1, animation: 'torch', angle: null, rotation: 0, darkness: false, activeBelowAmbient: null });
+    expect(sent.lights[1]).toMatchObject({ angle: 60, innerAngle: 20, rotation: 90 });
+    expect(sent.lights[2]).toMatchObject({ area: [250, 50, 350, 50, 350, 150, 250, 150], angle: null });
+    expect(sent.lights[3]).toMatchObject({ darkness: true, dim: 10 });
+    expect(isBoardExtras(sent)).toBe(true);
+    // Standing where players see only: x < 500 is shown here.
+    expect(projectBoard(state([]), 's1', leftHalf, {}, given([circle, { ...circle, id: 'measure:far', x: 900 }]), assets).lights.map((light) => light.id)).toEqual(['measure:a']);
+  });
+
+  it('are none on a scene that is not lit, and none where the look tells none (an older Tabletop, no board open)', () => {
+    const unlit = { objects: { walls: {}, lights: {}, tokens: {} }, lighting: { enabled: false, ambient: 1 } } as never;
+    expect(projectBoard(unlit, 's1', all, {}, given([circle]), assets).lights).toEqual([]);
+    expect(projectBoard(state([]), 's1', all, {}, look, assets).lights).toEqual([]);
+  });
+
+  it('a record that is no light is left out, the rest still go', () => {
+    const sent = projectBoard(state([]), 's1', all, {}, given([{ id: '', x: 1, y: 1, rotation: 0, emission: circle.emission }, { id: 'measure:x', x: 1, y: 1, rotation: 0 }, { id: 'measure:y', x: 'no', y: 1, rotation: 0, emission: circle.emission }, circle]), assets);
+    expect(sent.lights.map((light) => light.id)).toEqual(['measure:a']);
+  });
+});
