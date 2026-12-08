@@ -250,13 +250,22 @@ describe('stock Atlas stand-in', () => {
     const plugin = fakeConnectPlugin(app);
     const extension = stockAtlasApi(app, atlas).connect(plugin);
     // The GM's rolls stay private unless the GM shares them (`showDiceRolls`, off by default in Atlas).
-    expect(extension.settings.get('playerView')).toEqual({ showGrid: true, showTokenNameplates: false, showWidgets: false, showInitiative: false, showDiceRolls: false, movesOnTurn: false, dragDistance: 'always' });
+    expect(extension.settings.get('playerView')).toEqual({ showGrid: true, showTokenNameplates: false, showWidgets: false, showInitiative: false, showDiceRolls: false, movesOnTurn: false, turnBanner: true, dragDistance: 'always' });
     expect(extension.rules.forMap('maps/one.atlasmap').collectionId).toBeNull();
     // Atlas 0.15: the GM's drag-distance choice, and each map's movement (none here: no view, no index).
     (atlas.settingsService as { getDragDistance?: () => unknown }).getDragDistance = () => 'combat';
     expect(extension.settings.get('playerView')).toMatchObject({ dragDistance: 'combat' });
     (atlas.settingsService as { getDragDistance?: () => unknown }).getDragDistance = () => 'sometimes';
     expect(extension.settings.get('playerView')).toMatchObject({ dragDistance: 'always' });
+    // The tracker's Turn banner switch (Atlas's `initiativeTurnOptions().banner`): on unless Atlas says it is off, and on where it cannot be read.
+    const turn = atlas.settingsService as { initiativeTurnOptions?: () => unknown };
+    turn.initiativeTurnOptions = () => ({ banner: false, movesOnTurn: false });
+    expect(extension.settings.get('playerView')).toMatchObject({ turnBanner: false });
+    turn.initiativeTurnOptions = () => ({ banner: true });
+    expect(extension.settings.get('playerView')).toMatchObject({ turnBanner: true });
+    turn.initiativeTurnOptions = () => { throw new Error('gone'); };
+    expect(extension.settings.get('playerView')).toMatchObject({ turnBanner: true });
+    delete turn.initiativeTurnOptions;
     expect((extension.rules as { movementFor?: (path: string) => unknown }).movementFor?.('maps/one.atlasmap')).toBeNull();
     extension.presentation.addTarget({ id: 'online', label: 'online players', isActive: () => true });
     plugin.unload();

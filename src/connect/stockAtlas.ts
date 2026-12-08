@@ -116,7 +116,7 @@ interface StockSettings {
   getDiceDisplay(): AtlasSettingsView['diceDisplay'];
   getLocalPlayerViewSettings(): Record<string, unknown>;
   /** What the initiative tracker does as the turn moves on (`movesOnTurn`: players move only on their turn); absent on an Atlas without it. */
-  initiativeTurnOptions?(): { movesOnTurn?: unknown };
+  initiativeTurnOptions?(): { movesOnTurn?: unknown; banner?: unknown };
   /** Atlas 0.15: when a dragged token shows its distance (`always`, `combat`, `never`); absent on an older Atlas. */
   getDragDistance?(): unknown;
   /** Whether an experimental feature is switched on (`dynamicLighting`); absent on an Atlas without them. */
@@ -295,7 +295,7 @@ function defaultRules(): MapRules {
 }
 
 /** The initiative tracker's turn options, read as they are; none where this Atlas keeps no such setting or it cannot be read. */
-function turnOptions(service: StockSettings): { movesOnTurn?: unknown } {
+function turnOptions(service: StockSettings): { movesOnTurn?: unknown; banner?: unknown } {
   try {
     const options = service.initiativeTurnOptions?.();
     return isObj(options) ? options : {};
@@ -314,11 +314,13 @@ function settingsView(service: StockSettings): AtlasSettingsView {
     diceDisplay: service.getDiceDisplay(),
     // Stock 0.7 has no `showGrid` rule: players see the grid as the GM set it (the scene's own `visible` still hides it).
     // `showDiceRolls` is no rule of the API's: it says whether the GM's rolls are shared with players, as Atlas's own online play reads it.
-    // `movesOnTurn` is none either: whether players may move a token only while it has the turn.
+    // `movesOnTurn` is none either: whether players may move a token only while it has the turn. Nor is `turnBanner`: the tracker's Turn banner switch.
     playerView: {
       ...Object.fromEntries(PLAYER_VIEW_KEYS.map((key) => [key, key === 'showGrid' ? player[key] !== false : player[key] === true])),
       showDiceRolls: player.showDiceRolls === true,
       movesOnTurn: turnOptions(service).movesOnTurn === true,
+      // Atlas's Turn banner switch, on unless Atlas says it is off (as Atlas Online reads it): players' pages name the turns as it moves on.
+      turnBanner: turnOptions(service).banner !== false,
       // Atlas 0.15: when a dragged token shows its distance; players' rulers follow it.
       dragDistance: readDragDistance(typeof service.getDragDistance === 'function' ? service.getDragDistance() : undefined),
     } as unknown as AtlasSettingsView['playerView'],

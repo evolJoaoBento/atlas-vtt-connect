@@ -225,5 +225,5 @@ export function projectInitiative(
   // Only a side with a combatant in the list is named: the name of a side holding hidden combatants tells players nothing.
   const sideList = rows?.filter((row) => listedUnder.has(row.id))
     .map((row): PlayerSideRow => ({ id: row.id, name: row.name, ...(row.roll !== null && { group: groups.get(row.id)! }), ...(row.turn && { turn: true as const }) }));
-  return { round: finiteOr(initiative.round, 0), active: combat, entries, ...(sides && { sides }), ...(sideList && { sideList }) };
+  return { round: finiteOr(initiative.round, 0), active: combat, entries, ...(sides && { sides }), ...(sideList && { sideList }), ...(rules.turnBanner === false && { bannerOff: true as const }) };
 }

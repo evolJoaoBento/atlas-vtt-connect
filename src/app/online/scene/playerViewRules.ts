@@ -8,16 +8,18 @@ export type PlayerViewRules = AtlasSettingsView['playerView'] & {
   curtain?: boolean;
   /** When a dragged token shows its distance (Atlas 0.15's setting); absent is `always`. */
   dragDistance?: DragDistance;
+  /** Atlas's Turn banner switch (the tracker's turn options); absent is on. Only `false` is carried. */
+  turnBanner?: boolean;
 };
 
-/** Only the rules, each strictly true or false; the curtain only where it is down; the drag-distance choice only where it is not `always`. */
+/** Only the rules, each strictly true or false; the curtain only where it is down; the drag-distance choice only where it is not `always`; the turn banner only where it is off. */
 export function pickPlayerViewRules(settings: PlayerViewRules): PlayerViewRules {
   const rules = Object.fromEntries(PLAYER_VIEW_RULE_KEYS.map((key) => [key, settings[key] === true])) as unknown as PlayerViewRules;
   const dragDistance = readDragDistance(settings.dragDistance);
-  return { ...rules, ...(settings.curtain === true && { curtain: true }), ...(dragDistance !== 'always' && { dragDistance }) };
+  return { ...rules, ...(settings.curtain === true && { curtain: true }), ...(dragDistance !== 'always' && { dragDistance }), ...(settings.turnBanner === false && { turnBanner: false }) };
 }
 
 export function samePlayerViewRules(a: PlayerViewRules, b: PlayerViewRules): boolean {
   return PLAYER_VIEW_RULE_KEYS.every((key) => a[key] === b[key]) && (a.curtain === true) === (b.curtain === true)
-    && readDragDistance(a.dragDistance) === readDragDistance(b.dragDistance);
+    && readDragDistance(a.dragDistance) === readDragDistance(b.dragDistance) && (a.turnBanner === false) === (b.turnBanner === false);
 }

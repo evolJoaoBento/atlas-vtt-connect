@@ -364,6 +364,8 @@ export interface PlayerInitiative {
    * page knows the two built-in sides by `sides` alone (`first` and `active` always read `players` or `opponents`).
    */
   sideList?: PlayerSideRow[];
+  /** The GM switched the turn banner off (Atlas's Turn banner switch): the page names no turn as it moves on. Absent when it is on and from an older GM. */
+  bannerOff?: true;
 }
 
 export const PLAYER_MEASUREMENT_MODES = ['metric', 'abstract'] as const;

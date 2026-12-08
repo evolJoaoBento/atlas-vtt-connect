@@ -296,7 +296,8 @@ function isPlayerSides(value: unknown): boolean {
 function isPlayerInitiative(value: unknown): boolean {
   return isFields(value) && isNumber(value.round) && isBoolean(value.active) && Array.isArray(value.entries)
     && value.entries.length <= SCENE_LIMITS.initiativeEntries && value.entries.every((entry) => isInitiativeEntry(entry))
-    && optional(isPlayerSides)(value.sides) && optional(isSideList)(value.sideList) && (value.sideList === undefined || value.sides !== undefined);
+    && optional(isPlayerSides)(value.sides) && optional(isSideList)(value.sideList) && (value.sideList === undefined || value.sides !== undefined)
+    && optional((flag) => flag === true)(value.bannerOff);
 }
 
 function isRecordOf(value: unknown, check: Check): boolean {
