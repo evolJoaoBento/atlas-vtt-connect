@@ -16,7 +16,7 @@
 }
 /* And its type, greens and shadow, for Atlas's initiative list (atlas-initiative.css). */
 :root {
-  --font-interface: system-ui, sans-serif; --font-ui-small: 13px; --font-ui-medium: 15px; --font-semibold: 600; --font-bold: 700;
+  --font-interface: system-ui, sans-serif; --font-ui-smaller: 12px; --font-ui-small: 13px; --font-ui-medium: 15px; --font-semibold: 600; --font-bold: 700;
   --color-green: #3fb950; --shadow-l: 0 8px 24px rgba(0, 0, 0, 0.24);
 }
 * { box-sizing: border-box; }
@@ -757,3 +757,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* A toolbar button whose face is a word (AR) rather than an icon. */
 .tool-word { font-weight: 700; font-size: 13px; letter-spacing: 0.04em; line-height: 1; }
+
+/* The turn banner (atlas-turn-banner.css draws it; the markup is Atlas's, `turnBannerView.mts`): over the whole table, 2D or 3D,
+   above the lists and tools, under a cutscene's black. It takes no clicks. */
+.table .turn-banner { z-index: 10; }

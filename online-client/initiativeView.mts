@@ -66,7 +66,7 @@ interface CardLook {
 const pictures = new WeakMap<object, string | null>();
 
 /** A picture a card's `<img>` shows, from art a view decoded; null where none can be made. */
-function pictureOf(art: DecodedImage, doc: Document): string | null {
+export function pictureOf(art: DecodedImage, doc: Document): string | null {
   if (pictures.has(art)) return pictures.get(art) ?? null;
   let url: string | null = null;
   try {

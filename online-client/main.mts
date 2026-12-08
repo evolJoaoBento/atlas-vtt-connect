@@ -38,6 +38,8 @@ import type { DecodedImage } from '../src/app/online/assets/AssetLoader';
 import { isVideoMime, type AssetMime } from '../src/app/online/assets/assetIds';
 import { Menu } from './menu.mts';
 import { PageToolbar } from './toolbar.mts';
+import { pictureOf } from './initiativeView.mts';
+import { TurnBannerView } from './turnBannerView.mts';
 
 const VERSION = '0.1.0';
 
@@ -384,6 +386,15 @@ function render(state: PlayerSessionState): void {
   if (ended) map?.dispose();
 }
 
+/** The turn banner, in the middle of the table over the map or the board; it draws a token's art from the page's loaded images. */
+const turnBanner = new TurnBannerView({
+  host: element('turn-banner'),
+  portrait: (assetId) => {
+    const art = loader.image(assetId);
+    return art ? pictureOf(art, document) : null;
+  },
+});
+
 /** The map, and the widget and initiative lists, shown only on the table screen. */
 function renderScene(): void {
   const view = pageScreen(sessionState, scene !== null);
@@ -395,6 +406,8 @@ function renderScene(): void {
     map?.setScene(shown);
   }
   fillList(widgetList, shown ? widgetLines(shown.widgets) : []);
+  // The turn banner over the table, 2D or 3D: it names the turn as it moves on, as Atlas's own player page does (nothing during a cutscene).
+  turnBanner.update(cutsceneLocked ? null : shown);
   // Read-only, for checking in the developer tools what this page received.
   (window as unknown as { atlasScene: PlayerScene | null }).atlasScene = shown;
 }

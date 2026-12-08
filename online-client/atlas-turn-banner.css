@@ -1,0 +1,61 @@
+/* online-client/atlas-turn-banner.css
+ * Atlas VTT 0.22.1's built CSS for the players' turn banner (`atlas-turn-banner`, the fight's start and end banners, the
+ * `atlas-player-turn-banner` overlay and its keyframes) and for the token portrait it carries (`atlas-token-portrait`,
+ * its image wrapper and ring), COPIED from the plugin's styles.css (AGPL-3.0-only), minified rules kept as built. The
+ * ring's image is Atlas's `assets/token-ring-small.webp` (`token-ring-small.webp` beside this file), which Atlas's
+ * stylesheet inlines as a data address. The join page has no Atlas stylesheet; Obsidian's scene tab gets this from Atlas
+ * itself and does not load this file. Not to be edited by hand: copy it again from the Atlas version Connect follows.
+ * The Obsidian variables it reads (--background-primary, --font-ui-medium ...) are in style.css. */
+.atlas-token-ring{--atlas-token-ring-image: url('./token-ring-small.webp');position:absolute;inset:0;background:var(--atlas-token-ring-color, #fff) var(--atlas-token-ring-image) center/100% 100% no-repeat;background-blend-mode:multiply;-webkit-mask:var(--atlas-token-ring-image) center/100% 100% no-repeat;mask:var(--atlas-token-ring-image) center/100% 100% no-repeat}
+.atlas-token-image-wrapper{position:absolute;inset:5%;border-radius:50%;overflow:hidden;box-shadow:0 2px 6px color-mix(in oklch,black 35%,transparent)}
+.atlas-token-image-wrapper img{display:block;width:100%;height:100%;-o-object-fit:cover;object-fit:cover}
+.atlas-token-portrait{position:relative;aspect-ratio:1}
+.atlas-token-portrait--unframed .atlas-token-image-wrapper{inset:0;border-radius:0;box-shadow:none}
+.atlas-token-portrait--unframed .atlas-token-image-wrapper img{-o-object-fit:contain;object-fit:contain}
+.atlas-token-portrait--unframed .atlas-image-placeholder{border-radius:50%}
+.atlas-turn-banner{background:var(--background-primary);border:1.5px solid color-mix(in oklch,var(--mono-100) 18%,transparent);box-shadow:var(--shadow-l);border-radius:9999px;display:flex;align-items:center;gap:8px;padding:8px;box-sizing:border-box;max-width:min(360px,100% - 2 * 16px);transform-origin:50% 100%;pointer-events:none;color:var(--text-normal);font-family:var(--font-interface);position:relative;--atlas-turn-banner-flash: var(--interactive-accent)}
+.atlas-turn-banner:before{content:"";position:absolute;inset:-1.5px;border:2px solid var(--atlas-turn-banner-flash);border-radius:inherit;box-shadow:inset 0 0 12px var(--atlas-turn-banner-flash);opacity:0;pointer-events:none;animation:atlas-turn-banner-flash .9s ease-out both}
+@keyframes atlas-turn-banner-flash{0%,33%,66%{opacity:1}16%,50%,to{opacity:0}}
+@keyframes atlas-turn-banner-pulse{0%,to{opacity:1}50%{opacity:.25}}
+@keyframes atlas-turn-banner-fade{0%{filter:none}to{filter:opacity(.3)}}
+@keyframes atlas-turn-banner-pop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}}
+@keyframes atlas-turn-banner-words{0%{opacity:0;transform:translate(-12px)}}
+@media(prefers-reduced-motion:reduce){.atlas-turn-banner:before{animation:none}}
+.atlas-turn-banner__portrait{flex:0 0 auto;width:40px;height:40px}
+.atlas-turn-banner__text{display:flex;flex-direction:column;min-width:0;padding-inline-end:12px}
+.atlas-turn-banner--text .atlas-turn-banner__text{padding-inline:12px}
+.atlas-turn-banner__eyebrow{font-size:var(--font-ui-smaller);font-weight:600;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.atlas-turn-banner__eyebrow--round{color:var(--text-accent)}
+.atlas-turn-banner__title{max-width:240px;overflow:hidden;font-size:var(--font-ui-medium);font-weight:600;line-height:1.3;white-space:nowrap;text-overflow:ellipsis}
+.atlas-player-turn-banner{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:none;z-index:1}
+.atlas-player-turn-banner:before{content:"";position:absolute;inset:0;background:#00000073;opacity:0;transition:opacity .45s ease;will-change:opacity}
+.atlas-player-turn-banner:has(.atlas-turn-banner:not(.atlas-turn-banner--leaving)):before,.atlas-player-turn-banner--dim:before{opacity:1}
+.atlas-player-turn-banner .atlas-turn-banner{zoom:var(--atlas-player-turn-banner-scale, 1)}
+.atlas-player-turn-banner .atlas-turn-banner:before{animation:atlas-turn-banner-flash .9s ease-out both,atlas-turn-banner-pulse 1.6s ease-in-out .9s infinite,atlas-turn-banner-fade var(--atlas-turn-banner-stand, 4s) linear both}
+.atlas-player-turn-banner .atlas-turn-banner__portrait{animation:atlas-turn-banner-pop .5s .12s cubic-bezier(.3,1.6,.5,1) both}
+.atlas-player-turn-banner .atlas-turn-banner--fight:before{animation:atlas-fight-banner-shade .9s cubic-bezier(.23,1,.32,1) both}
+.atlas-player-turn-banner .atlas-turn-banner__text{animation:atlas-turn-banner-words .45s .22s ease-out both}
+@media(prefers-reduced-motion:reduce){.atlas-player-turn-banner .atlas-turn-banner:before,.atlas-player-turn-banner .atlas-turn-banner__portrait,.atlas-player-turn-banner .atlas-turn-banner__text{animation:none}}
+.atlas-player-turn-banner__anchor{position:absolute;left:var(--atlas-anchor-x);top:var(--atlas-anchor-y);width:0;height:0;rotate:var(--atlas-anchor-turn, 0deg)}
+.atlas-player-turn-banner__anchor .atlas-turn-banner{position:absolute;bottom:16px;left:0;width:-moz-max-content;width:max-content;max-width:360px;translate:-50% 0}
+.atlas-player-turn-banner__anchor[data-side=below] .atlas-turn-banner{top:16px;bottom:auto;transform-origin:50% 0}
+.atlas-player-turn-banner__anchor[data-side=left] .atlas-turn-banner{translate:0 -50%;inset:0 16px auto auto;transform-origin:100% 50%}
+.atlas-turn-banner.atlas-turn-banner--fight{--atlas-fight-banner-accent: #d8c396;gap:12px;width:-moz-max-content;width:max-content;max-width:min(560px,100% - 2 * 16px);padding:12px 24px;background:none;border:none;border-radius:0;box-shadow:none;color:#f2ead9;isolation:isolate}
+.atlas-turn-banner.atlas-turn-banner--fight:before{inset:-16px -32px;z-index:-1;border:none;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.66),rgba(0,0,0,.5) 40%,rgba(0,0,0,.22) 72%,transparent);box-shadow:none;opacity:1;animation:atlas-fight-banner-shade .9s cubic-bezier(.23,1,.32,1) both}
+.atlas-turn-banner.atlas-turn-banner--fight.atlas-turn-banner--leaving{animation:atlas-fight-banner-out .7s ease-in both}
+.atlas-turn-banner.atlas-turn-banner--fight.atlas-turn-banner--leaving .atlas-fight-banner__title{animation:atlas-fight-banner-title-out .7s ease-in both}
+.atlas-player-turn-banner__anchor .atlas-turn-banner.atlas-turn-banner--fight{max-width:min(560px,100vw - 2 * 16px)}
+.atlas-turn-banner--fight-start{--atlas-fight-banner-accent: var(--atlas-theme-red, #e0574f)}
+.atlas-turn-banner--fight-start .atlas-fight-banner__title{text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 18px color-mix(in srgb,var(--atlas-fight-banner-accent) 45%,transparent)}
+.atlas-fight-banner__title{min-width:0;overflow:hidden;font-family:var(--atlas-theme-heading-font, var(--font-interface));font-size:24px;font-weight:500;line-height:1.25;letter-spacing:.08em;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.9);animation:atlas-fight-banner-title 1s 80ms cubic-bezier(.23,1,.32,1) both}
+.atlas-fight-banner__rule{flex:0 0 72px;height:1px;animation:atlas-fight-banner-rule 1.1s .2s cubic-bezier(.23,1,.32,1) both}
+.atlas-fight-banner__rule--before{background:linear-gradient(to left,var(--atlas-fight-banner-accent),transparent);transform-origin:100% 50%}
+.atlas-fight-banner__rule--after{background:linear-gradient(to right,var(--atlas-fight-banner-accent),transparent);transform-origin:0 50%}
+@keyframes atlas-fight-banner-shade{0%{opacity:0;transform:scaleX(.6)}}
+@keyframes atlas-fight-banner-title{0%{opacity:0;letter-spacing:.32em;filter:blur(8px)}}
+@keyframes atlas-fight-banner-rule{0%{opacity:0;transform:scaleX(0)}}
+@keyframes atlas-fight-banner-out{to{opacity:0;filter:blur(4px)}}
+@keyframes atlas-fight-banner-title-out{to{letter-spacing:.14em}}
+@media(prefers-reduced-motion:reduce){.atlas-turn-banner.atlas-turn-banner--fight,.atlas-turn-banner.atlas-turn-banner--fight:before,.atlas-player-turn-banner .atlas-turn-banner--fight:before,.atlas-fight-banner__title,.atlas-fight-banner__rule{animation:atlas-fight-banner-fade .2s ease-out both}.atlas-turn-banner.atlas-turn-banner--fight.atlas-turn-banner--leaving,.atlas-turn-banner--fight.atlas-turn-banner--leaving .atlas-fight-banner__title{animation:atlas-fight-banner-out-still .2s ease-in both}}
+@keyframes atlas-fight-banner-fade{0%{opacity:0}}
+@keyframes atlas-fight-banner-out-still{to{opacity:0}}
