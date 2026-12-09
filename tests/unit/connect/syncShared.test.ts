@@ -44,7 +44,8 @@ describe('check-shared', () => {
 
   it("stands in for Atlas's texts with a generated boundary, listed apart from the copies", () => {
     const source = JSON.parse(readFileSync(path.join(ROOT, 'packages/atlas-shared/SOURCE.json'), 'utf8')) as { files: Record<string, string>; boundaries: Record<string, string> };
-    expect(Object.keys(source.boundaries)).toEqual(['src/app/i18n/index.ts']);
+    // Atlas's texts, and the two measure files `placeAura` imports but never calls (their wall-geometry chain is not copied).
+    expect(Object.keys(source.boundaries)).toEqual(['src/app/i18n/index.ts', 'src/app/measure/areaOnMap.ts', 'src/app/measure/keptMeasures.ts']);
     expect(source.files).not.toHaveProperty('src/app/i18n/index.ts');
     const text = readFileSync(path.join(ROOT, 'packages/atlas-shared/src/app/i18n/index.ts'), 'utf8');
     expect(text).toContain('Generated boundary stand-in');
