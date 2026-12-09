@@ -204,6 +204,8 @@ export { SAND_GLSL } from './app/pixi/weather/glsl/sandGlsl';
 export { SNOW_GLSL } from './app/pixi/weather/glsl/snowGlsl';
 
 // ── Range marks: the rings of Ranges and the range check, as Atlas draws them (Atlas 0.19; players are told them online) ──
+// Atlas 0.22's aura: the shape a kept circle that follows a token takes around it.
+export { placeAura, type AuraRules, type PlacedAura } from './app/measure/auraArea';
 export { rangeOutline, outlinePointAt, type RangeOrigin, type RangeOutline } from './app/measure/rangeOutline';
 export { rangeCheckLine, rangeCheckText } from './app/measure/rangeCheck';
 export type { PlacedToken, TokenGrid } from './app/measure/tokenDistance';

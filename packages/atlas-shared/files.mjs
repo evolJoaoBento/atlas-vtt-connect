@@ -39,6 +39,8 @@ export const FILES = [
   'lighting/srgb.ts',
   // Atlas 0.22's scene weather: its kinds and reader, the wind's motion, and the GLSL of every kind (the 2D page draws them in its own WebGL canvas).
   'lighting/sceneWeather.ts',
+  // Atlas 0.22's aura: the shape a kept circle that follows a token takes (`placeAura`); its two stood-in imports are below.
+  'measure/auraArea.ts',
   'measure/areaRules.ts',
   'measure/dragDistance.ts',
   'measure/dragMovement.ts',
@@ -116,8 +118,27 @@ export const STUB_TYPES = {
  * they would bring is too much and not rules. Each is written by the sync with the text given here.
  * - `i18n/index.ts`: Atlas's texts in every language (about 110 files). A few rule files name a label with `t`; the
  *   stand-in gives the key back. Nothing the package exports may show such a label.
+ * - `measure/areaOnMap.ts`, `measure/keptMeasures.ts`: what `auraArea.ts` imports for walls (`AuraOnMapMemo`) and for who sees an
+ *   aura (`keptAudience`): the cut of an area by walls (about 12 files of wall geometry) and the reader of Atlas's file
+ *   of measures (the lighting's emissions). `placeAura`, the shape, uses neither; the stand-ins throw when called.
  */
 export const BOUNDARIES = {
+  'measure/areaOnMap.ts': [
+    "// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's measure/areaOnMap.ts is not copied: it cuts areas by walls.",
+    '/** Atlas: a map as an area is cut on it. */',
+    'export type AreaMap = any;',
+    '/** Atlas: an area as it lies on a map, cut by walls. */',
+    'export type AreaOnMap = any;',
+    "const absent = (): never => { throw new Error('Atlas\\'s measure/areaOnMap.ts is not part of packages/atlas-shared'); };",
+    'export const shapeOnMap = (..._args: unknown[]): never => absent();',
+    'export const sameAreaMap = (..._args: unknown[]): never => absent();',
+    '',
+  ].join('\n'),
+  'measure/keptMeasures.ts': [
+    "// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's measure/keptMeasures.ts is not copied: it reads Atlas's file of measures.",
+    "export const isAura = (..._args: unknown[]): never => { throw new Error('Atlas\\'s measure/keptMeasures.ts is not part of packages/atlas-shared'); };",
+    '',
+  ].join('\n'),
   'i18n/index.ts': [
     "// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's i18n is not copied: its texts are not rules.",
     '// `t` gives the key back, so a label made here is never shown; show Atlas\'s own, or one of the plugin\'s.',

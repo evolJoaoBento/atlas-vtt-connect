@@ -36,6 +36,7 @@
     "src/app/lighting/sceneWeather.ts": "7eb6633fc0653e47f9125c8b0a31936aceb0d0650b9cf9855f938590d4e62d7b",
     "src/app/lighting/srgb.ts": "edc986191a0ffef67ac9b8550e863987761d4421ad61f37b9829e56255dcf17f",
     "src/app/measure/areaRules.ts": "2bbc7006f84c0971fe7d3393abcbe10e81284ea3a8ca0e36e1d5b24bfefcacb1",
+    "src/app/measure/auraArea.ts": "51181ac99e4a4df27fdeb28840b4d653ec95767603505272a0539da0abbc0c56",
     "src/app/measure/dragDistance.ts": "9a5ec629be74dcfb3729c59e60fa0f6e4e667255006acc0319de5e0417513961",
     "src/app/measure/dragMovement.ts": "6a4a991ce28deffd6b134a30cf68dd9e0cc6307b2f43e91f8e8818ba54691ef1",
     "src/app/measure/measureEffects.ts": "68b6fe2e7242a3be7cf32f0e36a147269a35ec436c1e09b0de6353974d476136",
@@ -107,10 +108,13 @@
     "src/app/types/viewState.ts": "f734939bcf65251e16200054098faa535ae5148aa1cf0da26e96a36f099217db",
     "src/app/types/visionTypes.ts": "52e93829dbcf753f9588252e109e726d1264d66ee41f02d8c6ac3c9497c967c1",
     "src/app/types/widgetTypes.ts": "f5f3f1bf858e266d7cdddc7e2a64bb46862b159e8cee19e774247ed768c42aa8",
+    "src/app/vision/measureOrigin.ts": "5ebe282e7eccdd15d1693cafee6328a9c9d03bfb6e2599294ac88831808c774b",
     "src/app/vision/polygonBounds.ts": "55da528b77eee1424b754f78e632bf934a24228f58d10297e6905e325e496a93",
     "src/app/vision/visibility.ts": "39641f0ed0b48a285514552ac66c2d90d7513ae2cb305da29dd1ef50c5d11ca2"
   },
   "boundaries": {
-    "src/app/i18n/index.ts": "4cc0f78ac1088581e40a656fe9bd158ecd27f1781d3636abeb547880682b1aa1"
+    "src/app/i18n/index.ts": "4cc0f78ac1088581e40a656fe9bd158ecd27f1781d3636abeb547880682b1aa1",
+    "src/app/measure/areaOnMap.ts": "cf1922452cddbfffb8e390faae2661d3cb9262d3cc9709ae6e28ff961bf0a3f3",
+    "src/app/measure/keptMeasures.ts": "8f357be8e4b7598944ff2a54c16522b5b0da33d0cf0fc4367c15911fb6b06231"
   }
 }
