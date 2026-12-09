@@ -95,6 +95,39 @@ describe('CanvasSceneView', () => {
     expect(leaf.detach).not.toHaveBeenCalled();
   });
 
+  it("draws the GM's range marks and the areas its walls cut, as the web page does, and nothing without them", async () => {
+    const w = world();
+    const { view } = w.open();
+    await view.onOpen();
+    const sink = w.sinks[0]!;
+    sink.session(admitted);
+    const ring = [100, 100, 300, 100, 300, 300, 100, 300];
+    const area = { id: 'area-1', owner: 'gm', shape: 'circle', start: { x: 200, y: 200 }, end: { x: 260, y: 200 }, color: '#ff8800', kind: 'area' } as const;
+    // Nothing told: no dashed range line, no area body.
+    sink.scene(playerScene());
+    w.frames.run();
+    const drawn = (): { dashed: number; body: number } => ({
+      dashed: w.surface.calls.filter((call) => call.op === 'paths' && call.style.dash !== undefined).length,
+      body: w.surface.calls.filter((call) => call.op === 'paths' && call.style.fill === '#ff8800' && call.style.alpha === 0.18).length,
+    });
+    expect(drawn()).toEqual({ dashed: 0, body: 0 });
+    w.surface.calls.length = 0;
+    const place = { x: 100, y: 120, size: 1 };
+    sink.scene(playerScene({
+      ranges: { check: { from: place, to: { x: 400, y: 120, size: 1 }, text: '20 ft' }, color: '#7c5cff' },
+      cuts: { 'area-1': [ring] },
+    }));
+    sink.templates?.('scene-1', [area]);
+    w.frames.run();
+    expect(drawn()).toEqual({ dashed: 1, body: 1 });
+    expect(w.surface.calls.some((call) => call.op === 'text' && call.text === '20 ft')).toBe(true);
+    // A change of scene updates them: the marks go when the scene tells none.
+    w.surface.calls.length = 0;
+    sink.scene(playerScene());
+    w.frames.run();
+    expect(drawn()).toEqual({ dashed: 0, body: 0 });
+  });
+
   it("claims Escape while it is the active tab, after its own handlers, so Obsidian does not leave it for the last note", async () => {
     const w = world();
     const { view } = w.open();
