@@ -8,6 +8,7 @@
  */
 import { measureKind, measureToSpell, readExtra } from '../../../../packages/atlas-host/src/spellMeasure';
 import type { PlayerMeasure } from '../scene/sceneTypes';
+import type { AuraShape } from './auraShape';
 import { GM_LASER_ID } from './laserColors';
 import { isSpell, isSpellAbout, isSpellRules, type MapSpell } from './spells';
 import type { MapTemplate } from './templates';
@@ -19,6 +20,8 @@ const PLAIN_SPELL = '#ffffff';
 export interface MeasureLook {
   /** Where the token stands (its centre); null when the scene has no such token. Without it, no measure that follows a token is drawn. */
   tokenAt?: (tokenId: string) => { x: number; y: number } | null;
+  /** The shape of a measure that is an aura (`auraShape.ts`); null where it has none (it is drawn as the circle its points hold). */
+  auraAt?: (id: string, measure: PlayerMeasure) => AuraShape | null;
 }
 
 /**
@@ -49,6 +52,11 @@ export function templatesOfMeasures(measures: Readonly<Record<string, PlayerMeas
       for (let leg = 0; leg + 1 < measure.points.length; leg++) {
         templates.push({ id: `${id}:${leg}`, shape: 'line', start: measure.points[leg]!, end: measure.points[leg + 1]!, ruler: true, ...shared });
       }
+      continue;
+    }
+    const aura = kept.aura ? look.auraAt?.(id, kept) ?? null : null;
+    if (aura) {
+      templates.push({ id, shape: 'circle', start: aura.start, end: aura.end, auraRings: aura.rings, ...shared });
       continue;
     }
     const [start, end] = measure.points;

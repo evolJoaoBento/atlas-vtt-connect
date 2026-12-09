@@ -77,6 +77,10 @@ function drawTemplate(surface: ViewSurface, template: ShownTemplate, zoom: numbe
   const outline = templateOutline(template, coneOpening);
   if (bodied) {
     // Its body is cut by the walls and lies under the fog.
+  } else if (template.auraRings) {
+    // An aura: Atlas's own shape around its token, its rings filled together.
+    surface.paths(template.auraRings, true, { fill: color, alpha: 0.18 });
+    surface.paths(template.auraRings, true, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 });
   } else if (template.shape === 'circle') {
     const radius = Math.hypot(end.x - start.x, end.y - start.y);
     surface.circle(start.x, start.y, radius, { fill: color, alpha: 0.18 });

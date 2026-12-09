@@ -32,6 +32,14 @@ describe('the tools overlay', () => {
     expect(surface.ops('paths').map(({ style }) => style.stroke)).toContain('#22c55e');
   });
 
+  it("draws an aura as its own outline, filled and stroked as one shape, and not as the circle its points hold", () => {
+    const surface = new RecordingSurface();
+    const rings = [[{ x: 0, y: 0 }, { x: 140, y: 0 }, { x: 140, y: 70 }, { x: 70, y: 70 }, { x: 70, y: 140 }, { x: 0, y: 140 }]];
+    drawTools(surface, { ...NONE, templates: [{ id: 'a', owner: 'gm', shape: 'circle', start: { x: 35, y: 35 }, end: { x: 140, y: 35 }, color: '#ff8800', auraRings: rings }] }, 1);
+    expect(surface.ops('circle')).toEqual([]);
+    expect(surface.ops('paths').map(({ style }) => [style.fill ?? null, style.stroke ?? null])).toEqual([['#ff8800', null], [null, '#ff8800']]);
+  });
+
   it('draws circles and cones with a faint fill and an outline, and never a negative radius', () => {
     const surface = new RecordingSurface();
     drawTools(surface, { ...NONE, measure: { shape: 'circle', start: { x: 0, y: 0 }, end: { x: 0, y: 0 }, label: '0ft', coneOpening: Math.PI / 2, color: MEASURE_ACCENT } }, 1);

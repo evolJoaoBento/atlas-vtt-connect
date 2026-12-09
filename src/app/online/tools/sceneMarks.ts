@@ -5,6 +5,7 @@
  * here is a list of its own: a kept spell or template lives in Atlas's measures, and reaches this player in the scene.
  */
 import type { PlayerMeasure, PlayerScene } from '../scene/sceneTypes';
+import { AuraShapes, auraSettingOf } from './auraShape';
 import { spellsOfMeasures, templatesOfMeasures } from './sceneMeasures';
 import type { MapSpell, SpellRequest } from './spells';
 import type { MapTemplate } from './templates';
@@ -25,7 +26,11 @@ export class SceneMarks {
   private kept: MapSpell[] = [];
   /** The scene's tokens the lists were last worked out with, while a measure follows one (null while none does). */
   private tokens: PlayerScene['tokens'] | null = null;
+  /** The grid and rules the auras were placed by: another one places them again. */
+  private placing: readonly [PlayerScene['grid'], PlayerScene['measurement']] | null = null;
   /** The asks last sent, by scene: those of a scene the player is not on wait for it. */
+  /** How each aura was placed last. */
+  private readonly auras = new AuraShapes();
   private readonly asked = new Map<string, readonly SpellRequest[]>();
   private readonly flashes: Array<{ cast: MapSpell; timer: number }> = [];
 
@@ -38,14 +43,17 @@ export class SceneMarks {
     this.sceneId = scene?.sceneId ?? null;
     if (!scene) { this.measures = null; this.tokens = null; this.kept = []; return; }
     // Read again when the measures changed, and, while one follows a token (an aura, a spell on its caster), when the tokens did.
-    if (!moved && scene.measures === this.measures && (this.tokens === null || scene.tokens === this.tokens)) return;
+    if (!moved && scene.measures === this.measures && (this.tokens === null || (scene.tokens === this.tokens && scene.grid === this.placing?.[0] && scene.measurement === this.placing[1]))) return;
     this.measures = scene.measures;
     this.tokens = Object.values(scene.measures).some((measure) => measure.aura) ? scene.tokens : null;
+    this.placing = [scene.grid, scene.measurement];
     const tokens = scene.tokens;
     const tokenAt = (id: string): { x: number; y: number } | null => (Object.hasOwn(tokens, id) ? { x: tokens[id]!.x, y: tokens[id]!.y } : null);
     this.kept = spellsOfMeasures(scene.measures, { tokenAt });
     const cell = scene.grid?.size ?? scene.map.cellSize;
-    this.sink.templates(scene.sceneId, templatesOfMeasures(scene.measures, { cell, accent: MEASURE_ACCENT_COLOR, tokenAt }));
+    const setting = auraSettingOf(scene);
+    this.auras.keep(new Set(Object.keys(scene.measures)));
+    this.sink.templates(scene.sceneId, templatesOfMeasures(scene.measures, { cell, accent: MEASURE_ACCENT_COLOR, tokenAt, auraAt: (id, measure) => this.auras.shape(id, measure, setting) }));
     this.tellSpells();
   }
 

@@ -42,6 +42,8 @@ export interface MapTemplate {
   effect?: string;
   /** An area that walls do not stop (Atlas's `walls: false`): the 3D board draws it whole. */
   uncut?: true;
+  /** An aura's own shape (Atlas's `placeAura`: a stepped square on cells, a ring of hexes), drawn in place of the circle; `start` is the token's middle, `end` on the outline. */
+  auraRings?: ScenePoint[][];
 }
 
 const isCoordinate = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e7;
@@ -61,9 +63,28 @@ export function isTemplateDraft(value: { shape?: unknown; start?: unknown; end?:
   return isTemplateShape(value.shape) && isPoint(value.start) && isPoint(value.end);
 }
 
+/** The area of an aura's outline: its rings, a point in it when an odd number of them wind round it. */
+function outlineArea(rings: ScenePoint[][], origin: ScenePoint): ShapedArea {
+  const contains = (point: { x: number; y: number }): boolean => {
+    let inside = false;
+    for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!;
+        const b = ring[j]!;
+        if ((a.y > point.y) !== (b.y > point.y) && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+      }
+    }
+    return inside;
+  };
+  let reach = 0;
+  for (const ring of rings) for (const corner of ring) reach = Math.max(reach, Math.hypot(corner.x - origin.x, corner.y - origin.y));
+  return { origin, towards: { x: 1, y: 0 }, reach, rings, contains } as unknown as ShapedArea;
+}
+
 /** The area of a template as Atlas shapes it; null for a ruler's leg, and for one without a size. */
-function areaOf(template: Pick<MapTemplate, 'shape' | 'start' | 'end' | 'width' | 'ruler'>, coneAngleRadians: number): ShapedArea | null {
+function areaOf(template: Pick<MapTemplate, 'shape' | 'start' | 'end' | 'width' | 'ruler' | 'auraRings'>, coneAngleRadians: number): ShapedArea | null {
   if (template.ruler) return null;
+  if (template.auraRings) return outlineArea(template.auraRings, template.start);
   return shapedArea(
     { shape: template.shape, points: [template.start, template.end], ...(template.width !== undefined ? { width: template.width } : {}) },
     { coneAngle: (coneAngleRadians * 180) / Math.PI, coneEnd: DEFAULT_CONE_END, lineWidth: template.width ?? 0 },
@@ -84,7 +105,7 @@ export function templateContains(template: MapTemplate, point: ScenePoint, coneA
   if (!area) return toSegment(point, template.start, template.end) <= slack;
   if (area.contains(point)) return true;
   if (!(slack > 0)) return false;
-  if (template.shape === 'circle') return Math.hypot(point.x - template.start.x, point.y - template.start.y) <= area.reach + slack;
+  if (template.shape === 'circle' && !template.auraRings) return Math.hypot(point.x - template.start.x, point.y - template.start.y) <= area.reach + slack;
   // Atlas's own points are untyped in the shared copy.
   const rings = area.rings as ReadonlyArray<readonly ScenePoint[]>;
   return rings.some((ring) => ring.some((corner, index) => toSegment(point, corner, ring[(index + 1) % ring.length]!) <= slack));
