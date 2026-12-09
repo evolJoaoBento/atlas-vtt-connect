@@ -1,10 +1,13 @@
 /**
- * The bodies of the kept areas the GM's walls cut (`PlayerScene.cuts`), drawn under the fog as Atlas Online lays them
- * under its lighting: each area as the walls leave it, filled faintly and outlined in its colour, so nothing of a cut
- * shows where the player sees nothing and the walls that cut it stay unsaid. The page has no walls: the outline is the one
- * Tabletop's board told. An area without a cut is drawn whole above the fog with the tools (`toolsLayer.ts`).
- * Shared with the web page; nothing is drawn, nor kept, while the scene tells no cut.
+ * The bodies of the kept areas the GM made (`kind` area or spell: the areas Atlas lays under its lighting, auras among
+ * them), drawn under the fog as Atlas Online lays them under its lighting: each area filled faintly and outlined in its
+ * colour, so nothing of an area shows where the player sees nothing. An area the GM's walls cut (`PlayerScene.cuts`) is
+ * drawn as the walls leave it (the page has no walls: the outline is the one Tabletop's board told), any other whole.
+ * The labels, the rulers and what a player is placing stay above the fog with the tools (`toolsLayer.ts`), as Atlas keeps
+ * them above its lighting. Shared with the web page.
  */
+import type { MapTemplate } from '../../tools/templates';
+import { templateOutline } from '../../tools/templates';
 import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { PlayerTools, ToolOverlay } from '../tools/PlayerTools';
@@ -22,11 +25,33 @@ function pointsOf(flat: readonly number[]): ScenePoint[] {
   return points;
 }
 
-export function drawCuts(surface: ViewSurface, templates: ToolOverlay['templates'], cuts: PlayerCuts, zoom: number): void {
+/** Whether the body of `template` lies under the fog: a kept area or spell of the GM's, not a ruler's leg nor a player's template. */
+export function lyingUnderFog(template: Pick<MapTemplate, 'kind' | 'ruler'>): boolean {
+  return !template.ruler && (template.kind === 'area' || template.kind === 'spell');
+}
+
+/** The bodies of `templates` that lie under the fog: cut ones as the walls leave them, the others whole. */
+export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, zoom: number, coneOpening: number): void {
   const unit = zoom > 0 ? 1 / zoom : 1;
   for (const template of templates) {
-    if (!Object.hasOwn(cuts, template.id)) continue;
-    const rings = cuts[template.id]!.map(pointsOf);
+    if (!lyingUnderFog(template)) continue;
+    let rings: ScenePoint[][] | null = null;
+    if (cuts && Object.hasOwn(cuts, template.id)) rings = cuts[template.id]!.map(pointsOf);
+    else if (template.auraRings) rings = template.auraRings;
+    else if (template.shape === 'circle') {
+      const { start, end, color } = template;
+      const radius = Math.hypot(end.x - start.x, end.y - start.y);
+      surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA });
+      surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
+      continue;
+    } else {
+      const outline = templateOutline(template, coneOpening);
+      if (outline) rings = [outline];
+      else {
+        surface.paths([[template.start, template.end]], false, { stroke: template.color, lineWidth: 6 * unit, alpha: 0.5, round: true });
+        continue;
+      }
+    }
     if (rings.length === 0) continue;
     surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA });
     surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
@@ -36,9 +61,8 @@ export function drawCuts(surface: ViewSurface, templates: ToolOverlay['templates
 export function createAreasLayer(tools: Pick<PlayerTools, 'overlay'>): PlayerLayer {
   return {
     draw(surface, frame): void {
-      const cuts = frame.scene.cuts;
-      if (!cuts) return;
-      drawCuts(surface, tools.overlay().templates, cuts, frame.zoom);
+      const overlay = tools.overlay();
+      drawBodies(surface, overlay.templates, frame.scene.cuts, frame.zoom, overlay.coneOpening);
     },
   };
 }

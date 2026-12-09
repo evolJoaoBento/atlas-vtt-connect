@@ -7,6 +7,7 @@ import { createCanvasSurface } from '../../src/app/online/view/canvasSurface';
 import { CameraController } from '../../src/app/online/view/CameraController';
 import { createSceneLayers } from '../../src/app/online/view/layers/sceneLayers';
 import { PlayerViewRenderer } from '../../src/app/online/view/PlayerViewRenderer';
+import { createAreasLayer } from '../../src/app/online/view/layers/areasLayer';
 import { createToolsLayer } from '../../src/app/online/view/tools/toolsLayer';
 import type { ToolOverlay } from '../../src/app/online/view/tools/PlayerTools';
 import type { PlayerMeasure, PlayerScene } from '../../src/app/online/scene/sceneTypes';
@@ -44,7 +45,7 @@ const sceneOf = (o: Options): PlayerScene => ({
 const camera = new CameraController({ now: () => performance.now(), onChange: () => renderer.invalidate() });
 const renderer = new PlayerViewRenderer({
   surface: surface!, camera, images: () => null, layers: createSceneLayers(),
-  overlays: [createToolsLayer(tools)],
+  bodies: createAreasLayer(tools), overlays: [createToolsLayer(tools)],
   requestFrame: (draw) => requestAnimationFrame(() => draw()), cancelFrame: (handle) => cancelAnimationFrame(handle), isHidden: () => false, now: () => performance.now(),
 });
 camera.setScreen(SIZE);

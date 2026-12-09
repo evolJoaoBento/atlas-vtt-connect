@@ -13,7 +13,6 @@ import {
   measureLabelAnchor, measureLabelBox, measureLabelFontSize, pathMidpoint,
 } from '@atlas-vtt/shared/draw';
 import { BEYOND_SPEED, DEFAULT_LASER_POINTER_SETTINGS } from '../../../../../packages/atlas-shared/src/index';
-import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { OverlayLayer } from '../layers/layerTypes';
 import { cssColor } from '../layers/tokenUiDrawing';
@@ -23,6 +22,7 @@ import type { MeasureOverlay } from './MeasureTool';
 import type { PlayerTools, ShownTemplate, ToolOverlay } from './PlayerTools';
 import { ringRadius, type PingRing } from '../../tools/pings';
 import { templateLabelAt, templateOutline } from '../../tools/templates';
+import { lyingUnderFog } from '../layers/areasLayer';
 
 /** The join page's accent (`--accent` in `style.css`), standing in for the GM's Obsidian accent. */
 export const MEASURE_ACCENT = '#7c5cff';
@@ -40,7 +40,7 @@ const FILAMENT = cssColor(FILAMENT_COLOR);
 
 export function createToolsLayer(tools: Pick<PlayerTools, 'overlay' | 'isAnimating'>): OverlayLayer {
   return {
-    draw: (surface, frame) => drawTools(surface, tools.overlay(), frame.zoom, frame.pixel, frame.dark ?? true, frame.scene.cuts),
+    draw: (surface, frame) => drawTools(surface, tools.overlay(), frame.zoom, frame.pixel, frame.dark ?? true),
     animating: () => tools.isAnimating(),
   };
 }
@@ -49,7 +49,7 @@ export function createToolsLayer(tools: Pick<PlayerTools, 'overlay' | 'isAnimati
  * `zoom`: screen pixels per world unit, as Atlas's viewport scale; `pixel`: a device pixel's size in world units; `dark`:
  * the labels in Atlas's dark-theme colours, or its light ones.
  */
-export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: number, pixel = zoom > 0 ? 1 / zoom : 1, dark = true, cuts: PlayerCuts | null | undefined = null): void {
+export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: number, pixel = zoom > 0 ? 1 / zoom : 1, dark = true): void {
   if (overlay.measure) drawMeasurement(surface, overlay.measure, zoom, dark);
   const ruler = overlay.ruler;
   if (ruler) {
@@ -61,8 +61,8 @@ export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: numb
     const middle = pathMidpoint(ruler.points);
     if (middle) drawLabel(surface, ruler.label, middle, zoom, dark);
   }
-  // An area the walls cut has its body under the fog (`areasLayer.ts`): only its size is told here.
-  for (const template of overlay.templates) drawTemplate(surface, template, zoom, overlay.coneOpening, dark, cuts !== null && cuts !== undefined && Object.hasOwn(cuts, template.id));
+  // The GM's kept areas have their bodies under the fog (`areasLayer.ts`): only their size is told here.
+  for (const template of overlay.templates) drawTemplate(surface, template, zoom, overlay.coneOpening, dark, lyingUnderFog(template));
   for (const laser of overlay.lasers) drawLaser(surface, laser.trail, laser.head, laser.color, zoom, pixel, laser.size);
   for (const ring of overlay.pings) drawPingRing(surface, ring, zoom);
 }
@@ -76,7 +76,7 @@ function drawTemplate(surface: ViewSurface, template: ShownTemplate, zoom: numbe
   const { start, end, color } = template;
   const outline = templateOutline(template, coneOpening);
   if (bodied) {
-    // Its body is cut by the walls and lies under the fog.
+    // Its body lies under the fog.
   } else if (template.auraRings) {
     // An aura: Atlas's own shape around its token, its rings filled together.
     surface.paths(template.auraRings, true, { fill: color, alpha: 0.18 });

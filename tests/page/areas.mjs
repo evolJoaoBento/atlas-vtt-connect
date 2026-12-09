@@ -1,5 +1,5 @@
 // The join page's 2D view with kept areas cut by the GM's walls, in a real browser: builds tests/page/areasPage.mts, serves it, and checks
-// a cut area draws as the walls leave it, under the fog (hidden where fogged) while an area without a cut stays drawn above it, and
+// every area body lies under the fog (a cut one as the walls leave it), and
 // takes screenshots. Usage: node tests/page/areas.mjs [out dir for screenshots]   (needs `npx playwright install chromium`)
 /* global process, console, window */
 import { build } from 'esbuild';
@@ -69,7 +69,7 @@ const list = [
   { id: 'b', owner: 'gm', shape: 'circle', start: { x: 1000, y: 350 }, end: { x: 1140, y: 350 }, color: '#20ff20', kind: 'area' },
 ];
 const open = await show(list, null);
-check('an area with no cut is whole, above the fog as the tools draw it', count(open, red, [95, 180]) > 150 && count(open, red, [196, 285]) > 150 && count(open, green, [430, 580]) > 100);
+check('an area with no cut is whole (no fog)', count(open, red, [95, 180]) > 150 && count(open, red, [196, 285]) > 150 && count(open, green, [430, 580]) > 100);
 await page.screenshot({ path: join(shots, 'areas-whole.png') });
 const cutDrawn = await show(list, cut);
 check('a cut area is drawn as the walls leave it: the half left of the cut stays, the rest is gone', count(cutDrawn, red, [95, 180]) > 150 && count(cutDrawn, red, [196, 285]) === 0, `${count(cutDrawn, red, [95, 180])} / ${count(cutDrawn, red, [196, 285])}`);
@@ -79,7 +79,10 @@ const veiled = { f: { type: 'rectangle', erase: false, order: 1, x: 0, y: 0, wid
 const fogged = await show(list, cut, veiled);
 check('under the fog a cut area shows nothing of itself (its walls stay unsaid)', count(fogged, red) === 0, String(count(fogged, red)));
 const foggedWhole = await show(list, null, veiled);
-check('an area without a cut is still above the fog, as before', count(foggedWhole, red) > 200 && count(foggedWhole, green) > 100);
+check('an area without a cut lies under the fog too, as Atlas lays every body under its lighting', count(foggedWhole, red) === 0 && count(foggedWhole, green) === 0, `${count(foggedWhole, red)} / ${count(foggedWhole, green)}`);
+const carved = { f: { type: 'rectangle', erase: false, order: 1, x: 0, y: 0, width: 1400, height: 1000 }, g: { type: 'rectangle', erase: true, order: 2, x: 700, y: 0, width: 700, height: 1000 } };
+const partly = await show(list, null, carved);
+check('an uncut area shows only where the fog is cleared (the green one, on the cleared side)', count(partly, green) > 100 && count(partly, red) === 0, `${count(partly, green)} / ${count(partly, red)}`);
 await page.screenshot({ path: join(shots, 'areas-fog.png') });
 const clear = await show(list, null);
 check('taking the cuts away draws the areas whole again', count(clear, red, [196, 285]) > 150);
