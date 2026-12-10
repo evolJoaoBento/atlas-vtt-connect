@@ -15,7 +15,7 @@ import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { PlayerTools, ToolOverlay } from '../tools/PlayerTools';
 import type { ViewSurface } from '../ViewSurface';
-import { createEffectsLayer, type EffectArea, type EffectsLayer, type EffectsLayerOptions } from './effectsLayer';
+import { alphaOf, createEffectsLayer, type EffectArea, type EffectsLayer, type EffectsLayerOptions } from './effectsLayer';
 import type { LayerFrame, PlayerLayer } from './layerTypes';
 
 const FILL_ALPHA = 0.18;
@@ -41,26 +41,27 @@ export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templat
   for (const template of templates) {
     if (!lyingUnderFog(template)) continue;
     const filled = !withEffect.has(template.id);
+    const fade = alphaOf(template);
     let rings: ScenePoint[][] | null = null;
     if (cuts && Object.hasOwn(cuts, template.id)) rings = cuts[template.id]!.map(pointsOf);
     else if (template.auraRings) rings = template.auraRings;
     else if (template.shape === 'circle') {
       const { start, end, color } = template;
       const radius = Math.hypot(end.x - start.x, end.y - start.y);
-      if (filled) surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA });
-      surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
+      if (filled) surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA * fade });
+      surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
       continue;
     } else {
       const outline = templateOutline(template, coneOpening);
       if (outline) rings = [outline];
       else {
-        surface.paths([[template.start, template.end]], false, { stroke: template.color, lineWidth: 6 * unit, alpha: 0.5, round: true });
+        surface.paths([[template.start, template.end]], false, { stroke: template.color, lineWidth: 6 * unit, alpha: 0.5 * fade, round: true });
         continue;
       }
     }
     if (rings.length === 0) continue;
-    if (filled) surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA });
-    surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
+    if (filled) surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA * fade });
+    surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
   }
 }
 
@@ -73,7 +74,7 @@ export function effectAreas(templates: ToolOverlay['templates'], cuts: PlayerCut
     if (!effect) continue;
     const rings = cuts && Object.hasOwn(cuts, template.id) ? cuts[template.id]!.map(pointsOf) : template.auraRings ?? templateRings(template, coneOpening);
     if (!rings || rings.length === 0) continue;
-    areas.push({ id: template.id, effect, color: template.color, origin: template.start, rings });
+    areas.push({ id: template.id, effect, color: template.color, origin: template.start, rings, alpha: alphaOf(template) });
   }
   return areas;
 }

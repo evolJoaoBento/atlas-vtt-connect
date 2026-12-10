@@ -39,6 +39,8 @@ export interface EffectArea {
   /** The area's origin, as Atlas's: where its patterns hold on to (an aura's token). */
   origin: ScenePoint;
   rings: ScenePoint[][];
+  /** The measure's opacity, 0 to 1: the effect fades with it as Atlas's does (its mesh's alpha); 1 when none. */
+  alpha?: number;
 }
 
 /** The tint an effect takes from a `#rrggbb` colour, as 0 to 1 channels; null for anything else. */
@@ -97,8 +99,15 @@ export function buildArea(rings: readonly (readonly ScenePoint[])[], cell: numbe
   return { key: shapeKey(rings, cell), local, pieces: made, shape: areaFrame(pieces) };
 }
 
+/** The opacity an area is given, 0 to 1; 1 when none (or none that is a number). */
+export function alphaOf(area: Pick<EffectArea, 'alpha'>): number {
+  const { alpha } = area;
+  return typeof alpha === 'number' && Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1;
+}
+
 /** What a built area draws with, at the moment `time` of its motion (the uniforms Atlas's `MeasureEffectMesh` keeps). */
 export function drawOf(built: BuiltArea, area: EffectArea, ref: ScenePoint, cell: number, tint: readonly [number, number, number], detail: 0 | 1 | 2, drifts: Float32Array, time: number, still: boolean): EffectDraw {
+  const alpha = alphaOf(area);
   const dx = ref.x - area.origin.x;
   const dy = ref.y - area.origin.y;
   const { shape } = built;
@@ -110,7 +119,7 @@ export function drawOf(built: BuiltArea, area: EffectArea, ref: ScenePoint, cell
     frame: shape && centre ? [(centre.x + dx) / cell, (centre.y + dy) / cell, (shape.axis as ScenePoint).x, (shape.axis as ScenePoint).y] : [0, 0, 1, 0],
     spread: shape ? Math.PI + (THIN_SPREAD - Math.PI) * Math.min(1, shape.stretch * 1.25) : Math.PI,
     reach: Math.max(reachFrom({ x: -dx, y: -dy }, built.local) / cell, 1e-3),
-    drifts, time, seed: [hash % 997, (hash >>> 10) % 991], detail, still, pieces: built.pieces,
+    drifts, time, seed: [hash % 997, (hash >>> 10) % 991], detail, still, alpha, pieces: built.pieces,
   };
 }
 
@@ -268,7 +277,7 @@ export function createEffectsLayer(options: EffectsLayerOptions = {}): EffectsLa
       const width = Math.max(1, Math.min(EFFECTS_MAX_SIDE, Math.round(region.width / frame.pixel / quality.coarseness)));
       const height = Math.max(1, Math.min(EFFECTS_MAX_SIDE, Math.round(region.height / frame.pixel / quality.coarseness)));
       const key = [
-        ...list.map(({ area, keep }) => `${area.id} ${area.effect} ${area.color} ${area.origin.x} ${area.origin.y} ${area.rings[0]![0]!.x} ${area.rings[0]![0]!.y} ${fnv1a32(keep.built!.key)}`),
+        ...list.map(({ area, keep }) => `${area.id} ${area.effect} ${area.color} ${alphaOf(area)} ${area.origin.x} ${area.origin.y} ${area.rings[0]![0]!.x} ${area.rings[0]![0]!.y} ${fnv1a32(keep.built!.key)}`),
         cell, quality.detail, still, region.x, region.y, region.width, region.height, width, height,
       ].join(' ');
       if (!due && painted && painted.key === key && painted.seconds === seconds) {

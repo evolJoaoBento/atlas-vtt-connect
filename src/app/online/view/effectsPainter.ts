@@ -41,6 +41,8 @@ export interface EffectDraw {
   seed: readonly [number, number];
   detail: EffectDetail;
   still: boolean;
+  /** The measure's opacity, 0 to 1 (Atlas's `uColor.a`: its fade with its measurement); 1 when it has none. */
+  alpha?: number;
   pieces: readonly EffectPieceDraw[];
 }
 
@@ -99,6 +101,8 @@ uniform float uTime;
 uniform vec2 uSeed;
 uniform float uDetail;
 uniform float uStill;
+// Atlas's PIXI uColor.a: the measure's alpha, which fades the area with its measurement.
+uniform float uAlpha;
 ${NOISE_GLSL}
 ${EFFECT_GLSL}
 ${FIRE_GLSL}
@@ -129,12 +133,12 @@ void main() {
     : uEffect < 3.5 ? mist(p, d, px)
     : uEffect < 4.5 ? radiance(p, d, px)
     : shadow(p, d, px);
-  finalColor = colour * feather;
+  finalColor = colour * (feather * uAlpha);
 }`;
 
 const UNIFORMS = [
   'uArea', 'uAnchor', 'uField', 'uFieldRect', 'uFieldCode', 'uDepth', 'uCell', 'uEffect', 'uTint', 'uShift', 'uFrame', 'uSpread', 'uReach',
-  'uDriftA', 'uDriftB', 'uTime', 'uSeed', 'uDetail', 'uStill',
+  'uDriftA', 'uDriftB', 'uTime', 'uSeed', 'uDetail', 'uStill', 'uAlpha',
 ] as const;
 type Where = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
@@ -277,6 +281,7 @@ export function createEffectsPainter(makeCanvas: () => HTMLCanvasElement, onRest
         context.uniform2f(uniforms.uSeed, effect.seed[0], effect.seed[1]);
         context.uniform1f(uniforms.uDetail, effect.detail);
         context.uniform1f(uniforms.uStill, effect.still ? 1 : 0);
+        context.uniform1f(uniforms.uAlpha, effect.alpha ?? 1);
         for (const { field, depth } of effect.pieces) {
           const texture = textureOf(field);
           if (!texture) continue;

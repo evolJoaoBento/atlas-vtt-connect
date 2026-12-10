@@ -4,7 +4,7 @@
  */
 import { MEASURE_EFFECTS } from '../../../packages/atlas-shared/src/index';
 import { describe, expect, it } from 'vitest';
-import { buildArea, createEffectsLayer, drawOf, effectFps, MAX_EFFECT_AREAS, shapeKey, tintOf, type EffectArea, type EffectsLayerOptions } from '../../../src/app/online/view/layers/effectsLayer';
+import { alphaOf, buildArea, createEffectsLayer, drawOf, effectFps, MAX_EFFECT_AREAS, shapeKey, tintOf, type EffectArea, type EffectsLayerOptions } from '../../../src/app/online/view/layers/effectsLayer';
 import { createAreasLayer, drawBodies, effectAreas } from '../../../src/app/online/view/layers/areasLayer';
 import { WEATHER_QUALITIES } from '../../../src/app/online/view/layers/weatherLayer';
 import { EFFECT_CODE, type EffectsPaint, type EffectsPainter } from '../../../src/app/online/view/effectsPainter';
@@ -133,6 +133,17 @@ describe('the effects layer', () => {
     expect(t.paints[1]!.effects[0]!.time).toBeCloseTo(0.04);
     expect(t.paints[1]!.effects[0]!.drifts.some((drift) => drift !== 0)).toBe(true);
     expect(t.paints[0]!.effects[0]!.drifts.every((drift) => drift === 0)).toBe(true);
+  });
+
+  it("fades with the measure's alpha as Atlas's mesh does: 1 when the area has none, kept between 0 and 1, and a change of it paints again", () => {
+    const t = setup();
+    t.layer.draw(t.surface, frame(scene), [area('a')]);
+    t.layer.draw(t.surface, frame(scene), [area('a', { alpha: 0.5 })]);
+    t.layer.draw(t.surface, frame(scene), [area('a', { alpha: 7 })]);
+    t.layer.draw(t.surface, frame(scene), [area('a', { alpha: Number.NaN })]);
+    expect(t.paints.map((paint) => paint.effects[0]!.alpha)).toEqual([1, 0.5, 1]);
+    expect(alphaOf({ alpha: -1 })).toBe(0);
+    expect(drawOf(buildArea([square(0, 0)], 70)!, area('a', { alpha: 0.25 }), { x: 0, y: 0 }, 70, [1, 0, 0], 2, new Float32Array(8), 0, false).alpha).toBe(0.25);
   });
 
   it('lays the same picture on again, not paints it again, while nothing moved and no frame is due; another shape paints again', () => {

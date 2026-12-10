@@ -44,6 +44,8 @@ export interface MapTemplate {
   uncut?: true;
   /** An aura's own shape (Atlas's `placeAura`: a stepped square on cells, a ring of hexes), drawn in place of the circle; `start` is the token's middle, `end` on the outline. */
   auraRings?: ScenePoint[][];
+  /** How much of the area shows, 0 to 1 (Atlas fades a measure in and out): its body and its effect fade with it; whole when absent. */
+  alpha?: number;
 }
 
 const isCoordinate = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e7;
