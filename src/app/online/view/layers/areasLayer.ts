@@ -2,7 +2,7 @@
  * The bodies of the kept areas the GM made (`kind` area or spell: the areas Atlas lays under its lighting, auras among
  * them), drawn under the fog as Atlas Online lays them under its lighting: each area filled faintly and outlined in its
  * colour, so nothing of an area shows where the player sees nothing. An area the GM's walls cut (`PlayerScene.cuts`) is
- * drawn as the walls leave it (the page has no walls: the outline is the one Tabletop's board told), any other whole.
+ * drawn as the walls leave it (the page has no walls: the outline is the one Tabletop's board told, moved with its area until a new one comes, `cutShift.ts`), any other whole.
  * An area with an effect (fire, frost, lightning, mist, radiance, shadow) has Atlas's own shader drawn in the place of its
  * flat fill (`effectsLayer.ts`), to the same rings, so the effect is cut by the walls as the body is; without WebGL 2 the
  * area keeps its fill. The labels, the rulers and what a player is placing stay above the fog with the tools
@@ -16,6 +16,7 @@ import type { ScenePoint } from '../../scene/sceneTypes';
 import type { PlayerTools, ToolOverlay } from '../tools/PlayerTools';
 import type { ViewSurface } from '../ViewSurface';
 import { alphaOf, createEffectsLayer, type EffectArea, type EffectsLayer, type EffectsLayerOptions } from './effectsLayer';
+import { createCutShifter } from './cutShift';
 import type { LayerFrame, PlayerLayer } from './layerTypes';
 
 const FILL_ALPHA = 0.18;
@@ -82,11 +83,14 @@ export function effectAreas(templates: ToolOverlay['templates'], cuts: PlayerCut
 /** The layer of the areas' bodies; `effects` is what draws their looks (the page's own unless told: tests give a fake painter). */
 export function createAreasLayer(tools: Pick<PlayerTools, 'overlay'>, effects: EffectsLayer | EffectsLayerOptions = {}): PlayerLayer {
   const looks = 'animating' in effects ? effects : createEffectsLayer(effects);
+  // A moved aura's told cut follows it until Tabletop tells the new one (`cutShift.ts`).
+  const shifter = createCutShifter();
   return {
     draw(surface: ViewSurface, frame: LayerFrame): void {
       const overlay = tools.overlay();
-      const drawn = looks.draw(surface, frame, effectAreas(overlay.templates, frame.scene.cuts, overlay.coneOpening));
-      drawBodies(surface, overlay.templates, frame.scene.cuts, frame.zoom, overlay.coneOpening, drawn);
+      const cuts = shifter.resolve(overlay.templates, frame.scene.cuts);
+      const drawn = looks.draw(surface, frame, effectAreas(overlay.templates, cuts, overlay.coneOpening));
+      drawBodies(surface, overlay.templates, cuts, frame.zoom, overlay.coneOpening, drawn);
     },
     animating: () => looks.animating(),
     frameInterval: () => looks.frameInterval(),

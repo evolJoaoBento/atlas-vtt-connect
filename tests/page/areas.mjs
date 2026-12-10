@@ -87,6 +87,19 @@ await page.screenshot({ path: join(shots, 'areas-fog.png') });
 const clear = await show(list, null);
 check('taking the cuts away draws the areas whole again', count(clear, red, [196, 285]) > 150);
 
+// A moved aura with a stale cut: the told cut follows the area (shifted by its move) until a new one comes.
+const movedBy = (dx) => [{ ...list[0], start: { x: 350 + dx, y: 350 }, end: { x: 560 + dx, y: 350 } }, list[1]];
+await show(list, cut);
+const stale = await show(movedBy(200), cut);
+check('a moved aura with a stale cut draws the cut at its new place', count(stale, red, [185, 270]) > 150 && count(stale, red, [290, 380]) === 0 && count(stale, red, [80, 160]) === 0, `${count(stale, red, [185, 270])} / ${count(stale, red, [290, 380])} / ${count(stale, red, [80, 160])}`);
+await page.screenshot({ path: join(shots, 'areas-cut-shifted.png') });
+const fresh = await show(movedBy(200), { a: [[340, 140, 550, 140, 550, 560, 340, 560]] });
+check('the new cut told for the new place is used as it is', count(fresh, red, [185, 270]) > 150 && count(fresh, red, [290, 380]) === 0);
+await show(list, cut);
+const far = await show(movedBy(300), cut);
+check('a cut moved past the aura\'s radius means nothing: the area is drawn whole', count(far, red, [290, 380]) > 150 && count(far, red, [250, 290]) > 100, `${count(far, red, [290, 380])}`);
+await show(list, null);
+
 // ── Effects: Atlas's own shaders in a WebGL canvas of their own, where the flat fill was ──
 // The map (1400 x 1000) is shown 656 pixels wide from (22, 15): a circle round (350, 350) of radius 210 is round screen (186, 179) of radius 98.
 await show([], null);
