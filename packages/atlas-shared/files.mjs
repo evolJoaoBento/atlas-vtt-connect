@@ -62,6 +62,18 @@ export const FILES = [
   'pixi/token-renderer/tokenSizing.ts',
   'pixi/utils/animationFrames.ts',
   'pixi/utils/mapMotion.ts',
+  // Atlas 0.22's measure-area effects (fire, frost, lightning, mist, radiance, shadow): the GLSL of every look, the drifts and still moment, the pieces
+  // an area's rings make and the distance field the shader fades by (the 2D page draws them in its own WebGL canvas).
+  'pixi/measure/effects/effectMotion.ts',
+  'pixi/measure/effects/effectPieces.ts',
+  'pixi/measure/effects/glsl/effectGlsl.ts',
+  'pixi/measure/effects/glsl/fireGlsl.ts',
+  'pixi/measure/effects/glsl/frostGlsl.ts',
+  'pixi/measure/effects/glsl/lightningGlsl.ts',
+  'pixi/measure/effects/glsl/mistGlsl.ts',
+  'pixi/measure/effects/glsl/radianceGlsl.ts',
+  'pixi/measure/effects/glsl/shadowGlsl.ts',
+  'pixi/liquids/liquidField.ts',
   'pixi/weather/glsl/cloudsGlsl.ts',
   'pixi/weather/glsl/embersGlsl.ts',
   'pixi/weather/glsl/mistGlsl.ts',
@@ -139,6 +151,25 @@ export const BOUNDARIES = {
     "export const isAura = (..._args: unknown[]): never => { throw new Error('Atlas\\'s measure/keptMeasures.ts is not part of packages/atlas-shared'); };",
     '',
   ].join('\n'),
+  // Atlas's vision/visibility.ts is the lighting's polygon sweep (about 12 files of wall geometry); what is read from it here is one pure function,
+  // `pointInPolygon`, which the sync lifts out of Atlas's source word for word (`extract`), after the type names the file's other readers take.
+  'vision/visibility.ts': {
+    header: [
+      "// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's vision/visibility.ts is not copied: it is the lighting's sweep.",
+      '// The functions below are lifted from it unchanged; its types are named here as `any` (or the shape the lifted code reads).',
+      '/** Atlas: a map\'s size. */',
+      'export type MapBounds = any;',
+      'type Point = { x: number; y: number };',
+      'type Polygon = Point[];',
+      '',
+    ],
+    extract: ['pointInPolygon'],
+  },
+  // Atlas's utils/hashing.ts is its hashes for files and dice; what is read from it here is `fnv1a32`, the hash that seeds an effect's pattern.
+  'utils/hashing.ts': {
+    header: ["// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's utils/hashing.ts is not copied: `fnv1a32` is lifted from it unchanged.", ''],
+    extract: ['fnv1a32'],
+  },
   'i18n/index.ts': [
     "// Generated boundary stand-in (scripts/sync-atlas-shared.mjs). Atlas's i18n is not copied: its texts are not rules.",
     '// `t` gives the key back, so a label made here is never shown; show Atlas\'s own, or one of the plugin\'s.',

@@ -14,6 +14,19 @@ import type { PlayerCuts } from '../../src/app/online/scene/sceneCuts';
 import type { PlayerFogOp, PlayerScene } from '../../src/app/online/scene/sceneTypes';
 import type { MapTemplate } from '../../src/app/online/tools/templates';
 
+// How many WebGL 2 contexts the page made and how many frames it drew: a scene with no area effect must make no context and draw no frame on its own.
+let contexts = 0;
+let frames = 0;
+const getContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+  if (kind === 'webgl2') {
+    contexts++;
+    // `?nogl`: a browser without WebGL 2.
+    if (location.search.includes('nogl')) return null;
+  }
+  return (getContext as (...args: unknown[]) => unknown).call(this, kind, ...rest);
+} as typeof getContext;
+
 const canvas = document.getElementById('map') as HTMLCanvasElement;
 const surface = createCanvasSurface(canvas);
 const SIZE = { width: 700, height: 500 };
@@ -37,7 +50,7 @@ const camera = new CameraController({ now: () => performance.now(), onChange: ()
 const renderer = new PlayerViewRenderer({
   surface: surface!, camera, images: () => null, layers: createSceneLayers(),
   bodies: createAreasLayer(tools), overlays: [createToolsLayer(tools)],
-  requestFrame: (draw) => requestAnimationFrame(() => draw()), cancelFrame: (handle) => cancelAnimationFrame(handle), isHidden: () => false, now: () => performance.now(),
+  requestFrame: (draw) => requestAnimationFrame(() => { frames++; draw(); }), cancelFrame: (handle) => cancelAnimationFrame(handle), isHidden: () => false, now: () => performance.now(),
 });
 camera.setScreen(SIZE);
 renderer.setSize(SIZE, 1);
@@ -53,5 +66,7 @@ renderer.setSize(SIZE, 1);
   pixels(x: number, y: number, width: number, height: number): number[] {
     return Array.from(canvas.getContext('2d')!.getImageData(x, y, width, height).data);
   },
+  contexts: (): number => contexts,
+  frames: (): number => frames,
   ready: true,
 };

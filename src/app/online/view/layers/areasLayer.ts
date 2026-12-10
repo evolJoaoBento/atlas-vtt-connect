@@ -3,20 +3,25 @@
  * them), drawn under the fog as Atlas Online lays them under its lighting: each area filled faintly and outlined in its
  * colour, so nothing of an area shows where the player sees nothing. An area the GM's walls cut (`PlayerScene.cuts`) is
  * drawn as the walls leave it (the page has no walls: the outline is the one Tabletop's board told), any other whole.
- * The labels, the rulers and what a player is placing stay above the fog with the tools (`toolsLayer.ts`), as Atlas keeps
- * them above its lighting. Shared with the web page.
+ * An area with an effect (fire, frost, lightning, mist, radiance, shadow) has Atlas's own shader drawn in the place of its
+ * flat fill (`effectsLayer.ts`), to the same rings, so the effect is cut by the walls as the body is; without WebGL 2 the
+ * area keeps its fill. The labels, the rulers and what a player is placing stay above the fog with the tools
+ * (`toolsLayer.ts`), as Atlas keeps them above its lighting. Shared with the web page.
  */
+import { readMeasureEffect } from '../../../../../packages/atlas-shared/src/index';
 import type { MapTemplate } from '../../tools/templates';
-import { templateOutline } from '../../tools/templates';
+import { templateOutline, templateRings } from '../../tools/templates';
 import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { PlayerTools, ToolOverlay } from '../tools/PlayerTools';
 import type { ViewSurface } from '../ViewSurface';
-import type { PlayerLayer } from './layerTypes';
+import { createEffectsLayer, type EffectArea, type EffectsLayer, type EffectsLayerOptions } from './effectsLayer';
+import type { LayerFrame, PlayerLayer } from './layerTypes';
 
 const FILL_ALPHA = 0.18;
 const STROKE_ALPHA = 0.8;
 const STROKE_WIDTH = 2;
+const NO_IDS: ReadonlySet<string> = new Set();
 
 /** A ring of flat numbers as points of the map. */
 function pointsOf(flat: readonly number[]): ScenePoint[] {
@@ -30,18 +35,19 @@ export function lyingUnderFog(template: Pick<MapTemplate, 'kind' | 'ruler'>): bo
   return !template.ruler && (template.kind === 'area' || template.kind === 'spell');
 }
 
-/** The bodies of `templates` that lie under the fog: cut ones as the walls leave them, the others whole. */
-export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, zoom: number, coneOpening: number): void {
+/** The bodies of `templates` that lie under the fog: cut ones as the walls leave them, the others whole. The ones in `withEffect` are outlined only: their effect is drawn in the place of the fill. */
+export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, zoom: number, coneOpening: number, withEffect: ReadonlySet<string> = NO_IDS): void {
   const unit = zoom > 0 ? 1 / zoom : 1;
   for (const template of templates) {
     if (!lyingUnderFog(template)) continue;
+    const filled = !withEffect.has(template.id);
     let rings: ScenePoint[][] | null = null;
     if (cuts && Object.hasOwn(cuts, template.id)) rings = cuts[template.id]!.map(pointsOf);
     else if (template.auraRings) rings = template.auraRings;
     else if (template.shape === 'circle') {
       const { start, end, color } = template;
       const radius = Math.hypot(end.x - start.x, end.y - start.y);
-      surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA });
+      if (filled) surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA });
       surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
       continue;
     } else {
@@ -53,16 +59,36 @@ export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templat
       }
     }
     if (rings.length === 0) continue;
-    surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA });
+    if (filled) surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA });
     surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA });
   }
 }
 
-export function createAreasLayer(tools: Pick<PlayerTools, 'overlay'>): PlayerLayer {
+/** The areas with a look this page draws, each to the rings its body has: a cut one as the walls leave it, an aura as it is placed, any other whole. */
+export function effectAreas(templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, coneOpening: number): EffectArea[] {
+  const areas: EffectArea[] = [];
+  for (const template of templates) {
+    if (!lyingUnderFog(template)) continue;
+    const effect = readMeasureEffect(template.effect);
+    if (!effect) continue;
+    const rings = cuts && Object.hasOwn(cuts, template.id) ? cuts[template.id]!.map(pointsOf) : template.auraRings ?? templateRings(template, coneOpening);
+    if (!rings || rings.length === 0) continue;
+    areas.push({ id: template.id, effect, color: template.color, origin: template.start, rings });
+  }
+  return areas;
+}
+
+/** The layer of the areas' bodies; `effects` is what draws their looks (the page's own unless told: tests give a fake painter). */
+export function createAreasLayer(tools: Pick<PlayerTools, 'overlay'>, effects: EffectsLayer | EffectsLayerOptions = {}): PlayerLayer {
+  const looks = 'animating' in effects ? effects : createEffectsLayer(effects);
   return {
-    draw(surface, frame): void {
+    draw(surface: ViewSurface, frame: LayerFrame): void {
       const overlay = tools.overlay();
-      drawBodies(surface, overlay.templates, frame.scene.cuts, frame.zoom, overlay.coneOpening);
+      const drawn = looks.draw(surface, frame, effectAreas(overlay.templates, frame.scene.cuts, overlay.coneOpening));
+      drawBodies(surface, overlay.templates, frame.scene.cuts, frame.zoom, overlay.coneOpening, drawn);
     },
+    animating: () => looks.animating(),
+    frameInterval: () => looks.frameInterval(),
+    dispose: () => looks.dispose(),
   };
 }

@@ -54,6 +54,22 @@ for (const file of FILES) {
   }
 }
 
+/** A boundary's text: given whole, or the header and the functions lifted word for word from Atlas's own file (a doc comment and `export function name` up to its closing brace). */
+function boundaryText(file) {
+  const spec = BOUNDARIES[file];
+  if (typeof spec === 'string') return spec;
+  const source = readFileSync(path.join(app, file), 'utf8').replace(/\r\n/g, '\n');
+  const lifted = spec.extract.map((name) => {
+    const found = new RegExp(`(?:^|\\n)((?:/\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/\\n)?export function ${name}\\b[\\s\\S]*?\\n\\}\\n)`).exec(source);
+    if (!found) throw new Error(`${file} has no function ${name} to lift`);
+    return found[1];
+  });
+  return `${spec.header.join('\n')}\n${lifted.join('\n')}`;
+}
+
+// A boundary that lifts functions from Atlas is there to be read, whether or not a copied file imports it.
+for (const [file, spec] of Object.entries(BOUNDARIES)) if (typeof spec !== 'string' && !stubs.has(file)) boundaries.add(file);
+
 rmSync(out, { recursive: true, force: true });
 const record = { repository: 'atlas-vtt/atlas-vtt', tag: ATLAS_TAG, commit, files: {}, stubs: {}, boundaries: {} };
 for (const file of [...FILES].sort()) {
@@ -73,7 +89,7 @@ for (const file of [...boundaries].sort()) {
   if (stubs.has(file)) throw new Error(`${file} is a boundary and cannot also be stubbed`);
   const to = path.join(out, file);
   mkdirSync(path.dirname(to), { recursive: true });
-  writeFileSync(to, BOUNDARIES[file]);
+  writeFileSync(to, boundaryText(file));
   record.boundaries[`src/app/${file}`] = hashFile(to);
 }
 writeFileSync(path.join(shared, 'SOURCE.json'), `${JSON.stringify(record, null, 2)}\n`);

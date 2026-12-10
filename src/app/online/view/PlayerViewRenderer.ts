@@ -103,6 +103,7 @@ export class PlayerViewRenderer {
     this.frame = null;
     for (const name of SCENE_LAYER_ORDER) this.options.layers[name].dispose?.();
     this.options.weather?.dispose?.();
+    this.options.bodies?.dispose?.();
   }
 
   /** Draws one frame now. */

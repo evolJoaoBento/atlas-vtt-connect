@@ -118,6 +118,12 @@ export function templateOutline(template: Pick<MapTemplate, 'shape' | 'start' | 
   return ring ? ring.map((corner) => ({ x: corner.x, y: corner.y })) : null;
 }
 
+/** The rings of a template's area as Atlas shapes it, a circle's too (what an effect is drawn to); null for a ruler's leg and one without a size. */
+export function templateRings(template: Pick<MapTemplate, 'shape' | 'start' | 'end' | 'width' | 'ruler' | 'auraRings'>, coneAngle: number): ScenePoint[][] | null {
+  const rings = areaOf(template, coneAngle)?.rings as ReadonlyArray<readonly ScenePoint[]> | undefined;
+  return rings ? rings.map((ring) => ring.map((corner) => ({ x: corner.x, y: corner.y }))) : null;
+}
+
 /** The two points a template's size is measured between: a line's or cone's length, a circle's radius, a square's side. */
 export function templateSpan(template: Pick<MapTemplate, 'shape' | 'start' | 'end'>): [ScenePoint, ScenePoint] {
   return [template.start, template.end];

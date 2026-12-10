@@ -37,7 +37,7 @@ export function weatherQualityFor(device: { coarsePointer: boolean; memoryGb?: n
   return device.coarsePointer ? WEATHER_QUALITIES.balanced : WEATHER_QUALITIES.high;
 }
 
-function deviceQuality(): WeatherQuality {
+export function deviceQuality(): WeatherQuality {
   let coarsePointer = false;
   try {
     coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

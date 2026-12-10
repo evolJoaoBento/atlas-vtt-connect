@@ -53,6 +53,16 @@
     "src/app/measure/tokenHeight.ts": "51346f074d63147c225af3e97bce009b7eaffd540f9cadbe326d0ff32d190b73",
     "src/app/measure/turnMoves.ts": "a319709be5726a3ad20c0ad3a8bf1bd6e7550acaa6cbf72d45bef47872287a31",
     "src/app/pixi/liquids/glsl/noiseGlsl.ts": "fe7ed82e3bd3d29d67c56583aa7d70ac530d396dcb1b3cb6729d2b61d2084848",
+    "src/app/pixi/liquids/liquidField.ts": "71e62db94d4e3cdb919297e5d89d060025e8b44980740335dcf65f6b12ccb48d",
+    "src/app/pixi/measure/effects/effectMotion.ts": "d504801dc44ab1ceb487a214a306bc372ffab866f5905c54db05ea6b6870298b",
+    "src/app/pixi/measure/effects/effectPieces.ts": "f1d4e7695c34602391b5d1322a9d1bec97e0cf72bfbd985018cbd5b26318cc79",
+    "src/app/pixi/measure/effects/glsl/effectGlsl.ts": "81ecf635074ebf3a6debf8a937e6c53395d84b66e6361af59e8895aa9cb72e18",
+    "src/app/pixi/measure/effects/glsl/fireGlsl.ts": "e777a66a730e9f81c917e49d6b3ed3a15b8c77846166b5ba530325fdbeb48a51",
+    "src/app/pixi/measure/effects/glsl/frostGlsl.ts": "144bbce00277f79c3d98a94c2874c37a1822717a2728ccef88ef43f819a1a6a3",
+    "src/app/pixi/measure/effects/glsl/lightningGlsl.ts": "504436555cfa95746dc82935dc673dc973a27eb532a342bc8f3b22e5332a958a",
+    "src/app/pixi/measure/effects/glsl/mistGlsl.ts": "ed55886fe54fb625f5d53017f53bfa6b9fde566646d1657b562482bbda4a491f",
+    "src/app/pixi/measure/effects/glsl/radianceGlsl.ts": "95ed30c0b487698c213ea9d74fd4b762f9f58c33df2f1437930a1c42cb1d5afc",
+    "src/app/pixi/measure/effects/glsl/shadowGlsl.ts": "7dc81126feb16bbbc3ba74c8d2168140d69a82a15363dd054e1c11bd62f1f25c",
     "src/app/pixi/token-renderer/tokenSizing.ts": "2fcc173c1f366cdfa77a8d8bdc63160b051368f508addd43cbb5a7e0f6f1a190",
     "src/app/pixi/tokenPlacement/placementLayout.ts": "3536a4eac95fe0caca142e30fa05a4709c5b488600a8027ce1c9d7ad332a0a27",
     "src/app/pixi/utils/animationFrames.ts": "cf60ab0f4c2138d9224df35a6189981b30cefdc956e9c077d45bbb450359aa3a",
@@ -109,12 +119,13 @@
     "src/app/types/visionTypes.ts": "52e93829dbcf753f9588252e109e726d1264d66ee41f02d8c6ac3c9497c967c1",
     "src/app/types/widgetTypes.ts": "f5f3f1bf858e266d7cdddc7e2a64bb46862b159e8cee19e774247ed768c42aa8",
     "src/app/vision/measureOrigin.ts": "5ebe282e7eccdd15d1693cafee6328a9c9d03bfb6e2599294ac88831808c774b",
-    "src/app/vision/polygonBounds.ts": "55da528b77eee1424b754f78e632bf934a24228f58d10297e6905e325e496a93",
-    "src/app/vision/visibility.ts": "39641f0ed0b48a285514552ac66c2d90d7513ae2cb305da29dd1ef50c5d11ca2"
+    "src/app/vision/polygonBounds.ts": "55da528b77eee1424b754f78e632bf934a24228f58d10297e6905e325e496a93"
   },
   "boundaries": {
     "src/app/i18n/index.ts": "4cc0f78ac1088581e40a656fe9bd158ecd27f1781d3636abeb547880682b1aa1",
     "src/app/measure/areaOnMap.ts": "cf1922452cddbfffb8e390faae2661d3cb9262d3cc9709ae6e28ff961bf0a3f3",
-    "src/app/measure/keptMeasures.ts": "8f357be8e4b7598944ff2a54c16522b5b0da33d0cf0fc4367c15911fb6b06231"
+    "src/app/measure/keptMeasures.ts": "8f357be8e4b7598944ff2a54c16522b5b0da33d0cf0fc4367c15911fb6b06231",
+    "src/app/utils/hashing.ts": "0d4d69d1d67d4cf3043bcc1332397f2148589497880d74a8343c7e099b6b1c08",
+    "src/app/vision/visibility.ts": "46861fb3958f2b9ec76078bb772c7d5465f4e9452521bc61e243c9160d39394c"
   }
 }

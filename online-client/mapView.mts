@@ -164,7 +164,7 @@ export class MapView {
       // Atlas's weather over the map, under the fog; no cost while the scene has none.
       weather: createWeatherLayer({ invalidate: () => this.renderer.invalidate() }),
       // The areas the GM's walls cut, under the fog (Atlas lays their bodies under its lighting); no cost while the scene tells no cut.
-      bodies: createAreasLayer({ overlay: () => this.tools.overlay() }),
+      bodies: createAreasLayer({ overlay: () => this.tools.overlay() }, { invalidate: () => this.renderer.invalidate() }),
       // Read at draw time, once the tools exist.
       overlays: [createPinsLayer(), createRangesLayer(), createToolsLayer({ overlay: () => this.tools.overlay(), isAnimating: () => this.tools.isAnimating() })],
       requestFrame: (draw) => frames.request(draw),

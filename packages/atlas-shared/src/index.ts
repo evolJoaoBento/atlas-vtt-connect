@@ -182,6 +182,7 @@ export * as pinIcons from './app/types/pinIcons';
 // ── Measures: areas as Atlas shapes them, and their looks ────────────────────
 export { shapedArea, circleCorners, type AreaShapeRules, type MeasureArea, type ShapedArea } from './app/measure/measureGeometry';
 export { MEASURE_EFFECTS, readMeasureEffect, type MeasureEffect } from './app/measure/measureEffects';
+export { ringBounds } from './app/measure/measureGeometry';
 export { snapAreaEnd, snapAreaOrigin, snapRulerPoint } from './app/measure/measureSnap';
 export { MAX_MEASURES, MAX_MEASURE_AUTHOR, MEASURE_SHAPES, type KeptMeasure, type Measurement, type MeasureShapeKind } from './app/measure/measureTypes';
 export { DEFAULT_AREA_CELL_RULE, DEFAULT_CONE_END, type AreaCellRule, type ConeEnd } from './app/measure/areaRules';
@@ -202,6 +203,19 @@ export { MIST_GLSL } from './app/pixi/weather/glsl/mistGlsl';
 export { RAIN_GLSL } from './app/pixi/weather/glsl/rainGlsl';
 export { SAND_GLSL } from './app/pixi/weather/glsl/sandGlsl';
 export { SNOW_GLSL } from './app/pixi/weather/glsl/snowGlsl';
+
+// ── Measure-area effects (Atlas 0.22): the looks a kept area is drawn with, their GLSL, drifts, pieces and distance field ──
+export { EFFECT_STILL_SECONDS, effectVelocities } from './app/pixi/measure/effects/effectMotion';
+export { areaFrame, effectPieces, reachFrom, type AreaFrame, type EffectPiece, type Ring } from './app/pixi/measure/effects/effectPieces';
+export { fieldDistance, liquidField, type LiquidField } from './app/pixi/liquids/liquidField';
+export { fnv1a32 } from './app/utils/hashing';
+export { EFFECT_GLSL } from './app/pixi/measure/effects/glsl/effectGlsl';
+export { FIRE_GLSL } from './app/pixi/measure/effects/glsl/fireGlsl';
+export { FROST_GLSL } from './app/pixi/measure/effects/glsl/frostGlsl';
+export { LIGHTNING_GLSL } from './app/pixi/measure/effects/glsl/lightningGlsl';
+export { MIST_GLSL as MIST_EFFECT_GLSL } from './app/pixi/measure/effects/glsl/mistGlsl';
+export { RADIANCE_GLSL } from './app/pixi/measure/effects/glsl/radianceGlsl';
+export { SHADOW_GLSL } from './app/pixi/measure/effects/glsl/shadowGlsl';
 
 // ── Range marks: the rings of Ranges and the range check, as Atlas draws them (Atlas 0.19; players are told them online) ──
 // Atlas 0.22's aura: the shape a kept circle that follows a token takes around it.
