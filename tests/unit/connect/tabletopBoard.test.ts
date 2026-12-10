@@ -293,4 +293,24 @@ describe('tabletopBoard', () => {
     expect(heard).toHaveBeenCalledTimes(1);
     expect(board.available()).toBe(true);
   });
+  it('passes the view of the told marks and cuts on, and reads old Tabletop (no view) as the map path alone', () => {
+    const noop = { onChange: () => () => undefined };
+    const run = (overrides: Record<string, unknown>) => {
+      const { app, plugins } = fakeApp();
+      plugins['atlas-vtt-tabletop'] = { api: fakeTabletop(overrides).api };
+      return tabletopBoard(app);
+    };
+    const withView = run({
+      rangeMarks: { ...noop, marks: () => ({ state: {}, rings: [], check: [], view: { level: 'upper', scene: 't1' } }) },
+      measureCuts: { ...noop, cuts: () => ({ old: [[1]] }), told: () => ({ cuts: { a: [[0, 0, 1, 0, 1, 1]] }, view: { level: null, scene: 't1' } }) },
+    });
+    expect(withView.rangeMarks?.('m.atlasmap')?.view).toEqual({ level: 'upper', scene: 't1' });
+    expect(withView.measureCuts?.('m.atlasmap')).toEqual({ cuts: { a: [[0, 0, 1, 0, 1, 1]] }, view: { level: null, scene: 't1' } });
+    const old = run({
+      rangeMarks: { ...noop, marks: () => ({ state: {}, rings: [], check: [] }) },
+      measureCuts: { ...noop, cuts: () => ({ a: [[0, 0, 1, 0, 1, 1]] }) },
+    });
+    expect(old.rangeMarks?.('m.atlasmap')?.view).toBeUndefined();
+    expect(old.measureCuts?.('m.atlasmap')).toEqual({ cuts: { a: [[0, 0, 1, 0, 1, 1]] } });
+  });
 });

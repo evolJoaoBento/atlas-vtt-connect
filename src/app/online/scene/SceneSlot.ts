@@ -146,7 +146,7 @@ export class SceneSlot {
       return;
     }
     const { snapshot, frame } = this.kept;
-    const given = readGiven(board, snapshot.mapPath);
+    const given = readGiven(board, snapshot.mapPath, snapshot);
     const text = JSON.stringify(given);
     if (text === this.rangesText) return;
     this.rangesText = text;

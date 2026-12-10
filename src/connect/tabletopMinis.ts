@@ -13,6 +13,7 @@ import type { MiniPlacement } from '../app/online/scene/projectForPlayers';
 import type { BoardPose, BoardSource, MiniSource } from '../app/online/scene/sceneSources';
 import type { GivenCuts } from '../app/online/scene/sceneCuts';
 import type { GivenRanges } from '../app/online/scene/sceneRanges';
+import { readToldView } from '../app/online/scene/sceneToldView';
 import type { MiniPainter } from '../app/online/view/minis/miniLayer';
 import type { BoardLook, GmCutscene } from '../app/online/scene/sceneContracts';
 import { isBoardCutscene, isCutsceneKeyName } from '../app/online/scene/boardValidation';
@@ -219,6 +220,8 @@ function rangeMarksApi(api: TabletopBoardApi | null): RangeMarksApi | null {
 /** Where Tabletop says walls cut the kept areas (`api.measureCuts`), when it has the shape Connect reads. */
 interface MeasureCutsApi {
   cuts(mapPath: string): unknown;
+  /** The cuts with the view of the map they were made on (optional: an older Tabletop has only `cuts`). */
+  told?(mapPath: string): unknown;
   onChange(listener: () => void): () => void;
 }
 
@@ -425,7 +428,8 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
         const given = rangeMarks.marks(mapPath) as Partial<GivenRanges> | null;
         if (!given || typeof given !== 'object') return null;
         const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
-        return { state: given.state, rings: ids(given.rings), check: ids(given.check), ...(typeof given.color === 'string' ? { color: given.color } : {}) };
+        const view = readToldView(given.view);
+        return { state: given.state, rings: ids(given.rings), check: ids(given.check), ...(typeof given.color === 'string' ? { color: given.color } : {}), ...(view ? { view } : {}) };
       } catch (error) {
         console.warn('[Atlas VTT Connect] Could not read the Tabletop range marks:', error);
         return null;
@@ -434,8 +438,15 @@ export function tabletopBoard(app: App, notify?: PairingNotify): TabletopBoard {
     measureCuts: (mapPath) => {
       if (!measureCuts) return null;
       try {
+        const isCuts = (value: unknown): value is GivenCuts => typeof value === 'object' && value !== null && !Array.isArray(value);
+        // A Tabletop that tells the view gives the cuts with it; an older one gives the cuts for the map's path alone.
+        if (typeof measureCuts.told === 'function') {
+          const told = measureCuts.told(mapPath) as { cuts?: unknown; view?: unknown } | null;
+          const view = readToldView(told?.view);
+          return told && isCuts(told.cuts) ? { cuts: told.cuts, ...(view ? { view } : {}) } : null;
+        }
         const given = measureCuts.cuts(mapPath);
-        return given && typeof given === 'object' && !Array.isArray(given) ? given as GivenCuts : null;
+        return isCuts(given) ? { cuts: given } : null;
       } catch (error) {
         console.warn('[Atlas VTT Connect] Could not read the Tabletop measure cuts:', error);
         return null;

@@ -68,7 +68,11 @@ export function readRanges(value: unknown): PlayerRanges | null {
 }
 
 /** What Tabletop gives for a map: the told marks, and the tokens each stands on (which are never sent). */
-export interface GivenRanges { state: unknown; rings: readonly string[]; check: readonly string[]; color?: string }
+export interface GivenRanges {
+  state: unknown; rings: readonly string[]; check: readonly string[]; color?: string;
+  /** The level and scene tab the marks were made on (`sceneToldView.ts`); none from an older Tabletop (the map's path alone). */
+  view?: { level: string | null; scene?: string | null };
+}
 
 /**
  * The marks this scene's players may be told: Tabletop's, read as Atlas reads them, with a mark that stands on a token

@@ -17,6 +17,7 @@ import { SCENE_LIMITS } from './sceneLimits';
 import { addFogStats, fogOverRemoteLimits, fogStats, type FogStats } from './remoteFogLimits';
 import type { MapSize } from './sceneTypes';
 import type { GivenCuts } from './sceneCuts';
+import { sentViewOf, toldForView, type ToldView } from './sceneToldView';
 import type { GivenRanges } from './sceneRanges';
 
 export type { PresentedSceneSource } from '../atlas/presentedSource';
@@ -84,7 +85,7 @@ export interface BoardSource {
   /** Calls `listener` when what `rangeMarks` gives may have changed; returns the stop. */
   subscribeRanges?(listener: () => void): () => void;
   /** Where the GM's board says walls cut its kept areas on the map at `mapPath` (for a 2D page, which has no walls), or null for none; absent without a Tabletop that offers them. */
-  measureCuts?(mapPath: string): GivenCuts | null;
+  measureCuts?(mapPath: string): { cuts: GivenCuts; view?: ToldView } | null;
   /** Calls `listener` when what `measureCuts` gives may have changed; returns the stop. */
   subscribeCuts?(listener: () => void): () => void;
   /** The cutscene running on the GM's board (Tabletop's `api.cutscene`), or null; absent without a Tabletop that offers one. */
@@ -185,9 +186,11 @@ export class FogCoverageCache {
 }
 
 /** Where the GM's board says walls cut its kept areas on `mapPath`; a board that fails to answer tells none. */
-function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string | null): GivenCuts | null {
+function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string | null, snapshot?: Parameters<typeof sentViewOf>[0]): GivenCuts | null {
   try {
-    return mapPath === null ? null : board.measureCuts?.(mapPath) ?? null;
+    const given = mapPath === null ? null : board.measureCuts?.(mapPath) ?? null;
+    // Cuts made on another level or scene tab of the same map are not this scene's.
+    return given && (!snapshot || toldForView(given.view, sentViewOf(snapshot))) ? given.cuts : null;
   } catch (error) {
     console.warn('[Atlas VTT Connect] Could not read the Tabletop measure cuts:', error);
     return null;
@@ -195,9 +198,11 @@ function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string 
 }
 
 /** What the GM's board tells of its range marks on `mapPath`; a board that fails to answer tells none. */
-export function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null): GivenRanges | null {
+export function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null, snapshot?: Parameters<typeof sentViewOf>[0]): GivenRanges | null {
   try {
-    return mapPath === null ? null : board.rangeMarks?.(mapPath) ?? null;
+    const given = mapPath === null ? null : board.rangeMarks?.(mapPath) ?? null;
+    // Marks made on another level or scene tab of the same map are not this scene's; without a snapshot only the path is told apart.
+    return given && (!snapshot || toldForView(given.view, sentViewOf(snapshot))) ? given : null;
   } catch (error) {
     console.warn('[Atlas VTT Connect] Could not read the Tabletop range marks:', error);
     return null;
@@ -225,7 +230,7 @@ export function sceneContext(
     ...(initiativeRules && { initiativeRules }),
     ...(options.minis ? { minis: options.minis.forMap(mapPath) } : {}),
     ...(options.movement ? { movement: options.movement(mapPath) } : {}),
-    ...(options.board?.rangeMarks ? { ranges: readGiven(options.board, mapPath) } : {}),
-    ...(options.board?.measureCuts ? { cuts: readCutsGiven(options.board, mapPath) } : {}),
+    ...(options.board?.rangeMarks ? { ranges: readGiven(options.board, mapPath, snapshot) } : {}),
+    ...(options.board?.measureCuts ? { cuts: readCutsGiven(options.board, mapPath, snapshot) } : {}),
   };
 }
