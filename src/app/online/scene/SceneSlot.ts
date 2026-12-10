@@ -9,17 +9,18 @@ import type { Disposer, SceneSnapshot } from '@atlas-vtt/api-types';
 import type { TabKey } from '../split/tabKey';
 import { SightWait } from './goLive';
 import type { LightingFrame } from './lightingFrame';
-import { projectForPlayers, visibleShows } from './projectForPlayers';
+import { projectForPlayers, projectsClosed, visibleShows } from './projectForPlayers';
 import { projectBoard } from './projectBoard';
 import { belowContextOf } from './projectBelow';
 import type { BoardExtras } from './boardTypes';
 import type { FogCoverage } from './FogCoverage';
 import { createProjectionMemo } from './projectRecords';
 import { diffScenes } from './sceneDiff';
+import { rangesFor } from './sceneRanges';
 import type { PresentationLighting } from './sceneLighting';
 import { patchMessage, sceneLookMessage, sceneStateMessage, type SceneOutgoing } from './sceneMessages';
 import {
-  FOG_TRUNCATED_NOTICE, FogCoverageCache, type FogCoverages, sameSlice, sceneContext, sliceOf, type Slice,
+  FOG_TRUNCATED_NOTICE, FogCoverageCache, type FogCoverages, readGiven, sameSlice, sceneContext, sliceOf, type Slice,
 } from './sceneSources';
 import type { SlotHost, SlotSource, SlotState } from './slotContracts';
 import { MapSizeWait, SnapshotCache, TickTimer } from './sceneTicks';
@@ -71,6 +72,10 @@ export class SceneSlot {
   private pausedSent = false;
   private gone = false;
   private readonly ticks = new TickTimer(() => this.tick());
+  /** The range marks the board gave when the scene was last projected (as text), to tell a change; null before any. */
+  private rangesText: string | null = null;
+  /** A change of the told range marks waits here (at most one per tick): bursts of hovers become one send. */
+  private readonly rangeTicks = new TickTimer(() => this.rangesTick());
   /** Projects again once a map size unknown at projection becomes known (ruling F-POS hides a fogged scene until then). */
   private readonly sizeWait = new MapSizeWait(() => this.schedule());
 
@@ -115,6 +120,39 @@ export class SceneSlot {
     // A coverage of its own, dropped once sent: a parked slot holds none.
     const fog = new FogCoverageCache().get(snapshot.objects.fog, this.memo, frame?.darkness, snapshot.mapSize);
     this.send({ snapshot, lighting: frame, fog });
+  }
+
+  /**
+   * The board told other range marks (or none). They change often (a hover moves the range check), so this never
+   * re-projects the scene: it waits one tick, then does nothing when the marks told are the last projection's, and else
+   * sets only the scene's `ranges` field on the last projection (`rangesTick`).
+   */
+  rangesChanged(): void {
+    if (this.gone || !this.kept || !this.lastSent || this.state === 'waiting') {
+      this.rulesChanged();
+      return;
+    }
+    this.rangeTicks.schedule();
+  }
+
+  private rangesTick(): void {
+    const previous = this.lastSent;
+    const { board } = this.host.options;
+    const live = this.state === 'live';
+    // Anything the scene needs a full projection for: that one carries the marks too.
+    if (this.gone || !previous || !this.kept || !board?.rangeMarks || previous.ranges === undefined
+      || (live && (this.awaiting !== null || this.sight)) || this.ticks.pending || this.snapshots.failed(previous)) {
+      this.rulesChanged();
+      return;
+    }
+    const { snapshot, frame } = this.kept;
+    const given = readGiven(board, snapshot.mapPath);
+    const text = JSON.stringify(given);
+    if (text === this.rangesText) return;
+    this.rangesText = text;
+    const { closed } = projectsClosed(snapshot, this.host.rules(), frame);
+    const ranges = closed ? null : rangesFor(given, (id) => Object.hasOwn(previous.tokens, id));
+    this.sendDiff(previous, { ...previous, ranges });
   }
 
   /**
@@ -166,6 +204,7 @@ export class SceneSlot {
   /** Out of use: it sends nothing more, ever. */
   dispose(): void {
     this.detach();
+    this.rangeTicks.cancel();
     this.state = 'parked';
     this.gone = true;
   }
@@ -253,7 +292,11 @@ export class SceneSlot {
       this.broadcastSnapshot(prepared);
       return;
     }
-    const next = this.project(prepared);
+    this.sendDiff(previous, this.project(prepared));
+  }
+
+  /** The patch from what its players have to `next`, to its audience; nothing when none differs (a board change alone is heard on the 3D board). */
+  private sendDiff(previous: PlayerScene, next: PlayerScene): void {
     const patch = diffScenes(previous, next);
     if (!patch) {
       // Only the board changed (a door opened): players on the 3D board hear it; the scene stays as it was.
@@ -324,13 +367,15 @@ export class SceneSlot {
     if (this.state === 'live' && fog.coverage.hasFog && !(snapshot.mapSize.width > 0 && snapshot.mapSize.height > 0)) {
       this.sizeWait.watch(() => this.source.snapshot()?.mapSize);
     }
+    const context = sceneContext(snapshot, this.host.options);
+    if (context.ranges !== undefined) this.rangesText = JSON.stringify(context.ranges);
     const scene = projectForPlayers(snapshot, {
       sceneId: this.sceneId,
       rules: this.host.rules(),
       coverage: fog.coverage,
       lighting,
       assets: this.host.options.assets,
-      ...sceneContext(snapshot, this.host.options),
+      ...context,
     }, this.memo);
     this.projectBoard(snapshot, lighting, fog.coverage, scene);
     return scene;

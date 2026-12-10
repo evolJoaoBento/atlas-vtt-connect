@@ -195,7 +195,7 @@ function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string 
 }
 
 /** What the GM's board tells of its range marks on `mapPath`; a board that fails to answer tells none. */
-function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null): GivenRanges | null {
+export function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null): GivenRanges | null {
   try {
     return mapPath === null ? null : board.rangeMarks?.(mapPath) ?? null;
   } catch (error) {

@@ -21,6 +21,8 @@ export class TickTimer {
     }, SCENE_TICK_MS);
   }
 
+  get pending(): boolean { return this.timer !== null; }
+
   cancel(): void {
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.timer = null;

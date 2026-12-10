@@ -129,16 +129,20 @@ export function visibleShows(state: Pick<ProjectionInput, 'lighting'>, context: 
   return lighting ? darkCovers(fogShows, lighting) : fogShows;
 }
 
+/** Whether a projection of `state` under `rules` and `lighting` shows players the closed (black) map: the curtain, a closed frame, or a lit scene whose lighting is missing. */
+export function projectsClosed(state: Pick<ProjectionInput, 'lighting'>, rules: Pick<PlayerViewRules, 'curtain'>, lighting: ProjectionContext['lighting']): { curtained: boolean; closed: boolean } {
+  const curtained = rules.curtain === true;
+  return { curtained, closed: curtained || lighting?.closed === true || (state.lighting?.enabled === true && !lighting) };
+}
+
 export function projectForPlayers(state: ProjectionInput, context: ProjectionContext, memo: ProjectionMemo): PlayerScene {
   const objects = state.objects;
   // Raw (finite, positive) size for local coverage checks; the wire gets the clamped value.
   const cellSize = positiveOr(state.grid?.size, DEFAULT_GRID_SIZE);
   // A scene saved lit whose lighting is missing, or whose frame is closed, shows players nothing but the dark map;
   // one Atlas says its lighting hides nothing (an open frame: dynamic lighting off) projects as unlit.
-  const lit = state.lighting?.enabled === true;
   // The curtain (Atlas 0.12's "Hide the map", or Connect's own) shows players black: the closed frame, and no map, grid, widgets, initiative or handout.
-  const curtained = context.rules.curtain === true;
-  const closed = curtained || context.lighting?.closed === true || (lit && !context.lighting);
+  const { curtained, closed } = projectsClosed(state, context.rules, context.lighting);
   const lighting = closed ? closedFrame(context.mapSize) : context.lighting?.open === true ? null : context.lighting ?? null;
   const fogShows = context.coverage.within(context.mapSize);
   const visible: Shows = lighting ? darkCovers(fogShows, lighting) : fogShows;

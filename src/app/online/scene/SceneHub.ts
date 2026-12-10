@@ -86,7 +86,7 @@ export class SceneHub extends SlotReads implements SessionHandler {
       // Tabletop came or went, or the GM changed a map's look on the 3D board: every scene in use makes its board again.
       this.options.board?.subscribe(() => this.rulesChanged()) ?? (() => undefined),
       // The GM's board told players other range marks (or none): every scene in use shows them.
-      this.options.board?.subscribeRanges?.(() => this.rulesChanged()) ?? (() => undefined),
+      this.options.board?.subscribeRanges?.(() => this.rangesChanged()) ?? (() => undefined),
       // The GM's board told players other cuts of the kept areas by walls (or none): every scene in use shows them.
       this.options.board?.subscribeCuts?.(() => this.rulesChanged()) ?? (() => undefined),
       // A collection's dice look (or the default's) changed: every scene in use reads its own again.
@@ -214,6 +214,11 @@ export class SceneHub extends SlotReads implements SessionHandler {
     if (samePlayerViewRules(rules, this.rules)) return;
     this.rules = rules;
     this.rulesChanged();
+  }
+
+  /** Only the range marks changed: each scene in use sets just that field, after one tick (`SceneSlot.rangesChanged`). */
+  private rangesChanged(): void {
+    for (const slot of this.slots.values()) slot.rangesChanged();
   }
 
   /** D8: parked scenes too, from what they kept: a GM who hides something expects it hidden everywhere. */
