@@ -1,4 +1,5 @@
 import { darknessOf, NO_DARKNESS, type Darkness } from './darknessFog';
+import type { BoardCones } from './boardTypes';
 import type { WorldBounds } from './FogCoverage';
 import type { MapSize } from './sceneTypes';
 
@@ -42,6 +43,11 @@ export interface LightingFrame {
    * does not answer for them: nothing is then shown below.
    */
   below?: BelowAnswer;
+  /**
+   * The areas of the players' sight where some is a vision cone, as the board needs them to fade its sides (`projectCones`); absent where none is in
+   * play, from an Atlas that does not answer with them, and from the closed and open frames.
+   */
+  cones?: BoardCones;
   /**
    * Set when Atlas says lighting hides nothing (`unlit`) on a scene saved lit (dynamic lighting off): the
    * projection is then exactly the unlit one (`OPEN_FRAME`). Only Atlas's own answer gives it.

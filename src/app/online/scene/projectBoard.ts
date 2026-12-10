@@ -7,7 +7,7 @@
  * shapes of the level shown go where players see any of them; the ground round the map always (it shows nothing of it).
  */
 import type { Shows } from './FogCoverage';
-import { BOARD_LAYER_LIMITS, BOARD_PART_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_PART_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_PAINTED_LIMITS, type BoardPainted, type BoardPaintedPattern, type BoardPaintedBrush, type BoardCones, type BoardExtras, type BoardGround, type BoardShapeRecord, type BoardWater, type BoardLayerRecord, type BoardLightRecord, type BoardMaterialRecord, type BoardPropRecord, type BoardWallRecord, type BoardZoneRecord, type BoardOpeningRecord } from './boardTypes';
 import type { AssetIds, BoardGroundLook, BoardLayerLook, BoardLook, BoardShapeLook } from './sceneContracts';
 import { isArTable, type ArTable } from '../tools/arTable';
 import { isSceneId } from './sceneValidation';
@@ -40,7 +40,7 @@ const hexColor = (value: unknown): string | null => (typeof value === 'string' &
 const at = (x: number, y: number) => ({ x, y, width: 0, height: 0 });
 
 /** `visible` null: the lighting cannot be read (a closed frame), and players get nothing of the board. */
-export function projectBoard(state: BoardInput, sceneId: string, visible: Shows | null, sentTokens: Readonly<Record<string, unknown>>, look: BoardLook | null, assets: Pick<AssetIds, 'idFor'>, below: BelowContext | null = null): BoardExtras {
+export function projectBoard(state: BoardInput, sceneId: string, visible: Shows | null, sentTokens: Readonly<Record<string, unknown>>, look: BoardLook | null, assets: Pick<AssetIds, 'idFor'>, below: BelowContext | null = null, cones: BoardCones | null = null): BoardExtras {
   const lighting = isObj(state.lighting) ? state.lighting : {};
   const extras: BoardExtras = {
     sceneId,
@@ -114,6 +114,8 @@ export function projectBoard(state: BoardInput, sceneId: string, visible: Shows 
   // The picture the GM's fog wears: sent with the board too (the fog it covers is drawn by the players' board), by asset id.
   const fogLook = fogLookOf(state.fogLook, assets);
   if (fogLook) extras.fogLook = fogLook;
+  // The cones of the players' sight, so the board fades their sides where the darkness meets them (what the reader says is seen, nothing more).
+  if (cones) extras.cones = cones;
   extras.materials = [...new Map([...materialIds.values()].filter((entry): entry is BoardMaterialRecord => entry !== null).map((entry) => [entry.id, entry])).values()];
   // The light zones where players see any of the zone (a corner or its middle): only their light shows, as the scene's own lights do.
   if (extras.lighting.enabled) {

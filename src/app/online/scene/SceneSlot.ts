@@ -389,7 +389,7 @@ export class SceneSlot {
     const board = this.host.options.board;
     // Under the curtain players are sent no walls, lights or props either.
     const next = board?.available() && this.host.rules().curtain !== true
-      ? projectBoard(snapshot, this.sceneId, visibleShows(snapshot, { lighting, coverage, mapSize: snapshot.mapSize }), scene.tokens, board.lookFor(this.mapPath), this.host.options.assets, belowContextOf(snapshot, lighting))
+      ? projectBoard(snapshot, this.sceneId, visibleShows(snapshot, { lighting, coverage, mapSize: snapshot.mapSize }), scene.tokens, board.lookFor(this.mapPath), this.host.options.assets, belowContextOf(snapshot, lighting), lighting?.cones ?? null)
       : null;
     const text = JSON.stringify(next);
     this.boardChanged = text !== this.boardText;

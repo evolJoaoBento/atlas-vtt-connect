@@ -31,12 +31,12 @@ export const BOARD_PART_BYTES = 180 * 1024;
 
 /**
  * `extras` cut into parts no larger than one message may carry, by size as much as by count; at least one part. The
- * first part carries the materials and the scene's light; walls, then lights, then props fill the parts in order, and what is shown of the levels below rides alone in the last.
+ * first part carries the materials and the scene's light; walls, then lights, then props fill the parts in order, and what is shown of the levels below rides alone, then the sight's cones.
  */
 export function boardParts(extras: BoardExtras): BoardExtras[] {
   // The layers, the water, the AR table, the ground, the weather, the fog's picture and the materials ride on the first part; the shapes fill the parts
   // after the props, as walls do (each part's own are joined again: `mergeBoardExtras`).
-  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, zones: _zones, openings: _openings, below: _below, weather: _weather, fogLook: _fogLook, ...whole } = extras;
+  const { layers: _layers, water: _water, arTable: _arTable, shapes: _shapes, ground: _ground, zones: _zones, openings: _openings, below: _below, weather: _weather, fogLook: _fogLook, cones: _cones, ...whole } = extras;
   const empty = (first: boolean): BoardExtras => ({
     ...whole, ...(first && extras.layers ? { layers: extras.layers } : {}), ...(first && extras.water ? { water: extras.water } : {}), ...(first && extras.arTable ? { arTable: extras.arTable } : {}),
     ...(first && extras.ground ? { ground: extras.ground } : {}), ...(first && extras.zones ? { zones: extras.zones } : {}), ...(first && extras.openings ? { openings: extras.openings } : {}), ...(first && extras.weather ? { weather: extras.weather } : {}), ...(first && extras.fogLook ? { fogLook: extras.fogLook } : {}),
@@ -64,6 +64,8 @@ export function boardParts(extras: BoardExtras): BoardExtras[] {
   for (const shape of extras.shapes ?? []) place('shapes', shape, BOARD_SHAPE_LIMITS.shapes);
   // What is shown of the levels below has a part of its own (its floors and cells are the heaviest thing besides the layers).
   if (extras.below && parts.length < BOARD_PART_LIMITS.parts) parts.push({ ...empty(false), below: extras.below });
+  // The sight's cones too (the sides of vision cones fade where the darkness meets them): a small part of their own, so a moving cone never weighs on the first.
+  if (extras.cones && parts.length < BOARD_PART_LIMITS.parts) parts.push({ ...empty(false), cones: extras.cones });
   return parts;
 }
 

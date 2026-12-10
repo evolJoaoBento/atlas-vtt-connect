@@ -370,6 +370,23 @@ export interface BoardFogLook {
   scale?: number;
 }
 
+/**
+ * One area of the players' sight that shows the map (Atlas's `SightRegion`), as the board needs it to fade a vision cone's sides: where it stands, how far it
+ * reaches, what walls leave of it (already cut to the cone), and the cone. Places in map pixels, to a tenth.
+ */
+export interface BoardConeRegion {
+  origin: { x: number; y: number };
+  radius: number;
+  polygon: Array<{ x: number; y: number }>;
+  /** The cone the polygon was cut to (facing and full width in radians, and the radius of the viewer's own space); absent for a sense that sees all round. */
+  cone?: { facing: number; angle: number; apex: number };
+}
+
+/** The areas of the players' sight where at least one is a vision cone; all of them, since a cell a sense seeing all round holds is left whole. */
+export interface BoardCones {
+  regions: BoardConeRegion[];
+}
+
 export interface BoardExtras {
   sceneId: string;
   walls: BoardWallRecord[];
@@ -403,6 +420,8 @@ export interface BoardExtras {
   weather?: BoardWeather;
   /** The picture the GM's fog wears, by asset id; absent for plain fog (or a picture not hashed yet) and from an older Connect. Sent with the first part only. */
   fogLook?: BoardFogLook;
+  /** What the board needs to fade the sides of the players' vision cones where the darkness meets them; absent for none, from an older Connect, and where a limit was passed (a hard edge). Sent in a part of its own. */
+  cones?: BoardCones;
 }
 
 export interface BoardCamera {
@@ -444,6 +463,12 @@ export const BOARD_OPENING_LIMITS = Object.freeze({ openings: 256, corners: 64 }
  * one level's runs, tokens, and the whole as JSON.
  */
 export const BOARD_BELOW_LIMITS = Object.freeze({ levels: 16, shown: 2, side: 1024, cells: 1 << 20, runs: 48 * 1024, tokens: 100, bytes: 150 * 1024 });
+
+/**
+ * The most the sight's cones may carry: areas (the board's shader takes 16 cones, and the whole is left out past any limit, since a cell an area left
+ * out would hold could be faded wrongly), corners an area, and all of it as JSON.
+ */
+export const BOARD_CONE_LIMITS = Object.freeze({ regions: 24, cones: 16, corners: 512, bytes: 96 * 1024, coordinate: 1e7 });
 
 export const BOARD_PART_LIMITS = Object.freeze({ walls: 1500, lights: 1000, props: 1000, materials: 200, maps: 8, parts: 64, text: 200 });
 

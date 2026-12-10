@@ -270,7 +270,7 @@ describe('LiveLighting asks for the levels below', () => {
     const lighting = testLighting(litAnswer({ levels: { ground: grid }, tokens: { t: 'seen', u: 'sensed' } }));
     const api = { ...lighting.api, playerVisibility: (viewId: string, options?: unknown) => { asks.push(options); return lighting.api.playerVisibility(viewId, options as never); } };
     const frame = new LiveLighting(api, 'v1', () => undefined).frame(MAP)!;
-    expect(asks).toEqual([{ withBelow: true }]);
+    expect(asks).toEqual([{ withBelow: true, withCones: true }]);
     expect(frame.below).toEqual({ levels: { ground: grid }, tokens: { t: 'seen', u: 'sensed' } });
     // A copy: the reader's buffer is not the frame's.
     expect(frame.below!.levels.ground!.shown).not.toBe(patch.shown);

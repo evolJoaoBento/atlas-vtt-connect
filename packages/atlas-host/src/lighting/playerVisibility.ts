@@ -15,6 +15,7 @@
 import type { BelowVisibility, Disposer, LightingApi, Perception, PlayerVisibility, PlayerVisibilityOptions } from './types';
 import { readStack, shownAt, type LevelStack } from './levelStack';
 import { darknessRaster, MAX_DARKNESS_CELLS_PER_SIDE, type DarknessRaster, type ExploredImage, type Lighting, type MapSize } from './darknessRaster';
+import { coneRegionsOf } from './coneRegions';
 import { ExploredFollower, type ExploredDecoder } from './exploredMemory';
 import type { AmbientLight, LightReach, Point, Polygon, SenseRules, Sight, SightRegion } from './visionRules';
 
@@ -443,12 +444,15 @@ export function playerVisibilityApi(deps: PlayerVisibilityDeps): LightingApi {
         console.error(`[${label}] The levels below could not be worked out:`, error);
       }
     }
+    // The areas of the sight that are vision cones, only for the view's own sight and when asked for.
+    const cones = options?.withCones === true && only === null ? coneRegionsOf(sight) : null;
     return Object.freeze({
       status: 'ready',
       tokens: Object.freeze(tokens),
       darkness: Object.freeze({ cellSize: grid.cellSize, cols: grid.cols, rows: grid.rows, shown }),
       showsExplored: explored !== null,
       ...(below && { below }),
+      ...(cones && { cones }),
     });
   };
 

@@ -2,6 +2,8 @@
  * What the player visibility reader hands out, as Atlas's extension API names it (`@atlas-vtt/api-types`, which
  * Tabletop does not have): the same shapes, so Connect passes them on as its API's.
  */
+import type { ConeRegionAnswer } from './coneRegions';
+
 export type Disposer = () => void;
 
 /** How the player window shows a token: seen, outlined only (sensed), or not at all. */
@@ -25,6 +27,11 @@ export type PlayerVisibility =
      * own levels below work it out. A level not listed shows nothing.
      */
     readonly below?: BelowVisibility;
+    /**
+     * Only when asked for (`withCones`): the areas of the view's sight that show the map, where some is cut to a vision cone (Atlas fades its
+     * sides). Absent where no cone is in play; a point of view has none.
+     */
+    readonly cones?: ReadonlyArray<ConeRegionAnswer>;
   };
 
 /** What players are shown of the levels below a view, through its openings. */
@@ -42,6 +49,8 @@ export interface PlayerVisibilityOptions {
   onlyToken?: string;
   /** Also answer for the levels below the view through its openings (`below`); off unless asked, and never for `onlyToken`. */
   withBelow?: boolean;
+  /** Also answer with the sight's areas where some is a vision cone (`cones`); off unless asked, and never for `onlyToken`. */
+  withCones?: boolean;
 }
 
 export interface LightingApi {

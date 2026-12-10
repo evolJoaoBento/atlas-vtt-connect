@@ -10,6 +10,7 @@ export function mergeBoardExtras(first: BoardExtras, rest: readonly BoardExtras[
     ...sum, walls: [...sum.walls, ...next.walls], lights: [...sum.lights, ...next.lights], props: [...sum.props, ...next.props],
     ...(sum.shapes || next.shapes ? { shapes: [...(sum.shapes ?? []), ...(next.shapes ?? [])] } : {}),
     ...(sum.below || next.below ? { below: sum.below ?? next.below } : {}),
+    ...(sum.cones || next.cones ? { cones: sum.cones ?? next.cones } : {}),
   }), first);
 }
 

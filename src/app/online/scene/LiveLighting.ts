@@ -7,6 +7,7 @@
  */
 import type { Disposer, LightingApi, PlayerVisibility, PlayerVisibilityOptions } from '@atlas-vtt/api-types';
 import { closedFrame, rasterFrame, type BelowAnswer, type DarknessGrid, type LightingFrame, type RasterFrame } from './lightingFrame';
+import { projectCones } from './projectCones';
 import type { MapSize } from './sceneTypes';
 
 /** Far more cells than Atlas ever answers with (at most 1024 a side): a grid past it is not read, and the frame closes. */
@@ -14,8 +15,8 @@ const MAX_CELLS = 1 << 22;
 
 type ReadyVisibility = Extract<PlayerVisibility, { status: 'ready' }>;
 
-/** Atlas's reader also answers for the levels below the view where it is asked to (`withBelow`, later than the API's own types); one that is not asked answers as before. */
-const WITH_BELOW = { withBelow: true } as unknown as PlayerVisibilityOptions;
+/** Atlas's reader also answers for the levels below the view where it is asked to (`withBelow`, later than the API's own types), and with the areas of the sight that are vision cones (`withCones`); one that is not asked answers as before. */
+const WITH_BELOW = { withBelow: true, withCones: true } as unknown as PlayerVisibilityOptions;
 
 interface Built {
   cols: number;
@@ -52,8 +53,9 @@ export class LiveLighting {
     }
     const { tokens } = visibility;
     const below = belowOf((visibility as { below?: unknown }).below);
+    const cones = projectCones((visibility as { cones?: unknown }).cones);
     // Tokens never wait: they follow the window's perception at every projection; a token only sensed is not seen.
-    return { seen: (tokenId) => Object.hasOwn(tokens, tokenId) && tokens[tokenId] === 'seen', darkness: raster.darkness, shows: raster.shows, ...(below ? { below } : {}) };
+    return { seen: (tokenId) => Object.hasOwn(tokens, tokenId) && tokens[tokenId] === 'seen', darkness: raster.darkness, shows: raster.shows, ...(below ? { below } : {}), ...(cones ? { cones } : {}) };
   }
 
   /** Atlas's answer; an answer that cannot be had is not known, and unknown is dark (ruling L4). */

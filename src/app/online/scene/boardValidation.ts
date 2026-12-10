@@ -2,7 +2,7 @@
  * Checks for the board messages (`boardTypes.ts`). Shared with the web player page, so it imports only wire files.
  * Ids that assignment treats specially are refused, as for the scene.
  */
-import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
+import { BOARD_LAYER_LIMITS, BOARD_LIGHT_AREA_CORNERS, BOARD_SHAPE_LIMITS, BOARD_WATER_LIMITS, BOARD_PAINTED_LIMITS, BOARD_PART_LIMITS, BOARD_ZONE_LIMITS, BOARD_OPENING_LIMITS, BOARD_BELOW_LIMITS, BOARD_CONE_LIMITS, unpackCells, CUTSCENE_LIMITS, type BoardCamera, type BoardCutscene, type BoardExtras } from './boardTypes';
 import { isFogLook, isSceneId, isWeather } from './sceneValidation';
 import { isArTable } from '../tools/arTable';
 
@@ -123,6 +123,24 @@ const isZone = (value: unknown): boolean => isFields(value) && isNumber(value.am
 
 const isOpening = (value: unknown): boolean => isFields(value) && typeof value.open === 'boolean'
   && Array.isArray(value.polygon) && value.polygon.length >= 3 && value.polygon.length <= BOARD_OPENING_LIMITS.corners && value.polygon.every((c) => isFields(c) && isNumber(c.x) && isNumber(c.y) && Math.abs(c.x) < 1e7 && Math.abs(c.y) < 1e7);
+
+const isConeFar = (value: unknown): boolean => isNumber(value) && Math.abs(value) < BOARD_CONE_LIMITS.coordinate;
+const isConePoint = (value: unknown): boolean => isFields(value) && isConeFar(value.x) && isConeFar(value.y);
+
+function isConeRegion(value: unknown): boolean {
+  if (!isFields(value) || !isConePoint(value.origin) || !isNumber(value.radius) || !(value.radius > 0) || value.radius >= BOARD_CONE_LIMITS.coordinate) return false;
+  if (!isList(value.polygon, BOARD_CONE_LIMITS.corners, isConePoint) || (value.polygon as unknown[]).length < 3) return false;
+  const cone = value.cone;
+  return cone === undefined || (isFields(cone) && isNumber(cone.facing) && Math.abs(cone.facing) < 100 && isNumber(cone.angle) && cone.angle > 0 && cone.angle < Math.PI && isNumber(cone.apex) && cone.apex >= 0 && cone.apex < BOARD_CONE_LIMITS.coordinate);
+}
+
+/** The areas of the players' sight: within the limits, at least one a cone, no more cones than the shader takes, all within its bytes. */
+function isCones(value: unknown): boolean {
+  if (!isFields(value) || !isList(value.regions, BOARD_CONE_LIMITS.regions, isConeRegion)) return false;
+  const regions = value.regions as Fields[];
+  const cones = regions.filter((region) => region.cone !== undefined).length;
+  return cones > 0 && cones <= BOARD_CONE_LIMITS.cones && JSON.stringify(value).length <= BOARD_CONE_LIMITS.bytes;
+}
 
 const isColor = (value: unknown): boolean => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 
@@ -246,6 +264,7 @@ export function isBoardExtras(value: unknown): value is BoardExtras {
     && (value.below === undefined || isBelow(value.below))
     && (value.weather === undefined || isWeather(value.weather))
     && (value.fogLook === undefined || isFogLook(value.fogLook))
+    && (value.cones === undefined || isCones(value.cones))
     && isFields(lighting) && typeof lighting.enabled === 'boolean' && isNumber(lighting.ambient) && isNullable(isText)(lighting.ambientColor)
     && [lighting.exploredColor, lighting.unexploredColor].every((color) => color === undefined || (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)));
 }

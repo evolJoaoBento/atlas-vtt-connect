@@ -14,6 +14,7 @@ export {
 } from './spellMeasure';
 export { atlasMapSize } from './lighting/mapSize';
 export { playerVisibilityApi, type LightingScene, type LightingView, type PlayerVisibilityDeps } from './lighting/playerVisibility';
+export type { ConeAnswer, ConeRegionAnswer } from './lighting/coneRegions';
 export type { BelowVisibility, Disposer, LightingApi, Perception, PlayerVisibility, PlayerVisibilityOptions } from './lighting/types';
 // The one sheet model (pure: a page imports `./sheets/sheets` and `./sheets/sheetCards` by path) and its reader.
 export {
