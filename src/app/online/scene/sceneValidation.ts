@@ -363,6 +363,8 @@ const FIELD_CHECKS: Record<SceneFieldKey, Check> = {
   ranges: () => true,
   // The same: `readCuts` leaves a malformed area out.
   cuts: () => true,
+  // The same: `readAreaLights` leaves a malformed light out.
+  areaLights: () => true,
 };
 /** A measure's `tabletop` field: one `readExtra` reads, of a bounded size, its rules and words well formed. */
 function isMeasureExtra(value: unknown): boolean {
@@ -397,7 +399,7 @@ const RECORD_CHECKS: Record<SceneRecordKey, Check> = {
 export function isPlayerSceneBody(value: unknown): boolean {
   return isFields(value) && isSceneId(value.sceneId)
     // An older GM sends no measurement; the mirror fills it in.
-    && SCENE_FIELD_KEYS.every((key) => (Object.hasOwn(value, key) ? FIELD_CHECKS[key](value[key]) : key === 'measurement' || key === 'pins' || key === 'handout' || key === 'ranges' || key === 'cuts'))
+    && SCENE_FIELD_KEYS.every((key) => (Object.hasOwn(value, key) ? FIELD_CHECKS[key](value[key]) : key === 'measurement' || key === 'pins' || key === 'handout' || key === 'ranges' || key === 'cuts' || key === 'areaLights'))
     && isRecordOf(value.tokens, isPlayerToken) && isRecordOf(value.texts, isPlayerText)
     // Absent from a body made before measures were sent: the mirror then has none.
     && optional((measures: unknown) => isRecordOf(measures, isPlayerMeasure))(value.measures);

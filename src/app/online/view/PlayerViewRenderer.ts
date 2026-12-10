@@ -40,6 +40,8 @@ export interface PlayerViewRendererOptions {
   weather?: PlayerLayer;
   /** The bodies of the areas the walls cut (`createAreasLayer`): drawn under the fog and the weather, so they show only where the player sees; none without it. */
   bodies?: PlayerLayer;
+  /** The light the GM's kept areas give (`createAreaLightsLayer`): drawn under the fog with the bodies, so it shows only where the player sees; none without it. */
+  lights?: PlayerLayer;
   /** Drawn over the scene and its fog, in order: the player's tools. */
   overlays?: readonly OverlayLayer[];
   requestFrame(draw: () => void): number;
@@ -104,6 +106,7 @@ export class PlayerViewRenderer {
     for (const name of SCENE_LAYER_ORDER) this.options.layers[name].dispose?.();
     this.options.weather?.dispose?.();
     this.options.bodies?.dispose?.();
+    this.options.lights?.dispose?.();
   }
 
   /** Draws one frame now. */
@@ -135,6 +138,7 @@ export class PlayerViewRenderer {
       if (name === 'fog') {
         const reset = (): void => surface.setCamera(scale, width / 2 - view.centerX * scale, height / 2 - view.centerY * scale);
         this.drawUnderFog(this.options.bodies, 'bodies', surface, frame, reset);
+        this.drawUnderFog(this.options.lights, 'lights', surface, frame, reset);
         this.drawWeather(surface, frame, reset);
       }
       try {
@@ -225,7 +229,7 @@ export class PlayerViewRenderer {
   private animationGap(): number | null {
     if (this.options.camera.isMoving() || (this.options.overlays ?? []).some((overlay) => overlay.animating())) return 0;
     let gap: number | null = null;
-    const layers = [...SCENE_LAYER_ORDER.map((name) => this.options.layers[name]), ...(this.options.weather ? [this.options.weather] : []), ...(this.options.bodies ? [this.options.bodies] : [])];
+    const layers = [...SCENE_LAYER_ORDER.map((name) => this.options.layers[name]), ...(this.options.weather ? [this.options.weather] : []), ...(this.options.bodies ? [this.options.bodies] : []), ...(this.options.lights ? [this.options.lights] : [])];
     for (const layer of layers) {
       if (layer.animating?.() !== true) continue;
       const wanted = layer.frameInterval?.() ?? 0;

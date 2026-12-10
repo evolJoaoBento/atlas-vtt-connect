@@ -3,6 +3,7 @@
  * player page, so this file imports nothing but a type. Every field is `T | null`, never
  * optional: JSON drops `undefined`, and both sides compare by value.
  */
+import type { PlayerAreaLight } from './sceneAreaLights';
 import type { PlayerCuts } from './sceneCuts';
 import type { PlayerRanges } from './sceneRanges';
 import type { TabletopExtra } from '../../../../packages/atlas-host/src/spellMeasure';
@@ -463,6 +464,8 @@ export interface PlayerScene {
   ranges?: PlayerRanges | null;
   /** Where the GM's walls cut the kept areas players are sent, by area id, for a page without walls; null for none, absent from an older GM or without a Tabletop that tells them. `sceneCuts.ts`. */
   cuts?: PlayerCuts | null;
+  /** The lights the GM's kept areas give (a light, or a magical darkness), in world pixels, for a page to draw under its fog; null for none, absent from an older GM or without a Tabletop that tells them. `sceneAreaLights.ts`. */
+  areaLights?: PlayerAreaLight[] | null;
 }
 
 export const PLAYER_MEASURE_SHAPES = ['ruler', 'circle', 'cone', 'square', 'line'] as const;
@@ -520,7 +523,7 @@ export type PlayerSceneBody = Omit<PlayerScene, 'fog' | 'drawings'>;
 export const SCENE_RECORD_KEYS = ['tokens', 'fog', 'texts', 'drawings', 'measures'] as const;
 export type SceneRecordKey = typeof SCENE_RECORD_KEYS[number];
 /** Fields replaced as a whole when they differ. */
-export const SCENE_FIELD_KEYS = ['map', 'grid', 'widgets', 'initiative', 'measurement', 'pins', 'handout', 'ranges', 'cuts'] as const;
+export const SCENE_FIELD_KEYS = ['map', 'grid', 'widgets', 'initiative', 'measurement', 'pins', 'handout', 'ranges', 'cuts', 'areaLights'] as const;
 export type SceneFieldKey = typeof SCENE_FIELD_KEYS[number];
 
 export interface ScenePatchBody {

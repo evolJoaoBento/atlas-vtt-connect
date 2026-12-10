@@ -16,6 +16,7 @@ import type { LightingSource } from './sceneLighting';
 import { SCENE_LIMITS } from './sceneLimits';
 import { addFogStats, fogOverRemoteLimits, fogStats, type FogStats } from './remoteFogLimits';
 import type { MapSize } from './sceneTypes';
+import type { GivenAreaLights } from './sceneAreaLights';
 import type { GivenCuts } from './sceneCuts';
 import { sentViewOf, toldForView, type ToldView } from './sceneToldView';
 import type { GivenRanges } from './sceneRanges';
@@ -197,6 +198,16 @@ function readCutsGiven(board: Pick<BoardSource, 'measureCuts'>, mapPath: string 
   }
 }
 
+/** The lights the GM's board says its kept areas give on `mapPath` (the look's `areaLights`); a board that fails to answer tells none. */
+function readAreaLightsGiven(board: Pick<BoardSource, 'lookFor'>, mapPath: string | null): GivenAreaLights | null {
+  try {
+    return mapPath === null ? null : board.lookFor(mapPath)?.areaLights ?? null;
+  } catch (error) {
+    console.warn('[Atlas VTT Connect] Could not read the Tabletop area lights:', error);
+    return null;
+  }
+}
+
 /** What the GM's board tells of its range marks on `mapPath`; a board that fails to answer tells none. */
 export function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: string | null, snapshot?: Parameters<typeof sentViewOf>[0]): GivenRanges | null {
   try {
@@ -213,7 +224,7 @@ export function readGiven(board: Pick<BoardSource, 'rangeMarks'>, mapPath: strin
 export function sceneContext(
   snapshot: SceneSnapshot,
   options: Pick<SceneProjectionOptions, 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceVisibility' | 'minis' | 'movement' | 'board'>,
-): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement' | 'ranges' | 'cuts'> {
+): Pick<ProjectionContext, 'mapSize' | 'mapAlignment' | 'collectionGrid' | 'coneAngle' | 'resources' | 'conditions' | 'initiativeRules' | 'handout' | 'resourceShows' | 'minis' | 'movement' | 'ranges' | 'cuts' | 'areaLights'> {
   const { mapPath } = snapshot;
   const mapAlignment = readAlignment((snapshot as { mapAlignment?: unknown }).mapAlignment);
   const coneAngle = options.coneAngle?.(mapPath);
@@ -232,5 +243,7 @@ export function sceneContext(
     ...(options.movement ? { movement: options.movement(mapPath) } : {}),
     ...(options.board?.rangeMarks ? { ranges: readGiven(options.board, mapPath, snapshot) } : {}),
     ...(options.board?.measureCuts ? { cuts: readCutsGiven(options.board, mapPath, snapshot) } : {}),
+    // Only a Tabletop that tells the lights of areas (an older one's look has none: then the field is left out).
+    ...(options.board?.available() ? { areaLights: readAreaLightsGiven(options.board, mapPath) } : {}),
   };
 }
