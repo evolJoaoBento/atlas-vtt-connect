@@ -30,6 +30,12 @@ function setup(options: Partial<AreaLightsLayerOptions> = {}) {
 }
 
 describe('what is drawn', () => {
+  it('hands the rings of an outline light to the painter', () => {
+    const rings = [[-50, -50, 120, -50, 120, 120, -50, 120]];
+    expect(drawOf(lamp({ area: [0, 0, 70, 0, 70, 70], reachRings: rings }), 0, true).rings).toEqual(rings);
+    expect(drawOf(lamp(), 0, true)).not.toHaveProperty('rings');
+  });
+
   it('makes nothing while the scene has no area light: no painter, no frame asked for', () => {
     const { layer, surface, created } = setup();
     for (const areaLights of [undefined, null, []]) layer.draw(surface, frame(sceneWith(areaLights)));
