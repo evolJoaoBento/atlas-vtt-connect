@@ -46,6 +46,26 @@ export interface MapTemplate {
   auraRings?: ScenePoint[][];
   /** How much of the area shows, 0 to 1 (Atlas fades a measure in and out): its body and its effect fade with it; whole when absent. */
   alpha?: number;
+  /**
+   * Its size as a share of its own while it comes and goes (Atlas grows a measure in from 0.9 and shrinks it to 0.96 as
+   * it leaves), scaled about where it starts: its `start` (an aura's token), or `growAbout` when that is elsewhere (a
+   * kept ruler's later legs, which grow about the ruler's first point). Everything of it is drawn so, its label too;
+   * whole when absent.
+   */
+  grow?: number;
+  /** Where it grows about when that is not its `start`: a kept ruler's first point, for its later legs. */
+  growAbout?: ScenePoint;
+}
+
+/** Where `template` grows about (`grow`): its `growAbout`, else its start, as Atlas's measure grows about its first point. */
+export function growPivot(template: Pick<MapTemplate, 'start' | 'growAbout'>): ScenePoint {
+  return template.growAbout ?? template.start;
+}
+
+/** Its `grow` when that is a real size other than whole; null when it is drawn at its own size. */
+export function growOf(template: Pick<MapTemplate, 'grow'>): number | null {
+  const { grow } = template;
+  return typeof grow === 'number' && Number.isFinite(grow) && grow > 0 && grow !== 1 ? grow : null;
 }
 
 const isCoordinate = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e7;
