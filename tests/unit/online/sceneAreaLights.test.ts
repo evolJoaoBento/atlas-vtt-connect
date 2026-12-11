@@ -151,3 +151,24 @@ describe('on the wire', () => {
     expect(diffScenes(after, before)?.set).toEqual({ areaLights: null });
   });
 });
+
+describe('where walls stop a light (reach)', () => {
+  const ring = [100, 50, 150, 120, 100, 190, 60, 120];
+  it('reads a bounded reach and drops a bad one, keeping the light', () => {
+    expect(readAreaLights([lamp({ reach: ring })])![0]!.reach).toEqual(ring);
+    expect(readAreaLights([lamp({ reach: [1, 2, 3, 4] })])![0]!.reach).toBeUndefined();
+    expect(readAreaLights([lamp({ reach: [1, 2, 3, 4, 5] })])![0]!.reach).toBeUndefined();
+    expect(readAreaLights([lamp({ reach: Array.from({ length: 1202 }, () => 1) })])![0]!.reach).toBeUndefined();
+    expect(readAreaLights([lamp({ reach: [1, 2, 3, 4, 5, Number.NaN] })])![0]!.reach).toBeUndefined();
+    expect(readAreaLights([lamp()])![0]).not.toHaveProperty('reach');
+  });
+  it('is told for a point light and a darkness, not for an outline light; an older Tabletop gives none', () => {
+    const shows = () => true;
+    const told = areaLightsFor([given('p', {}, { reach: ring }), given('d', { darkness: true }, { reach: ring }), given('s', {}, { reach: ring, area: [{ x: 0, y: 0 }, { x: 70, y: 0 }, { x: 70, y: 70 }] }), given('o', {})], true, SCALE, shows)!;
+    const by = Object.fromEntries(told.map((one) => [one.id, one]));
+    expect(by.p!.reach).toEqual(ring);
+    expect(by.d!.reach).toEqual(ring);
+    expect(by.s!.reach).toBeUndefined();
+    expect(by.o).not.toHaveProperty('reach');
+  });
+});

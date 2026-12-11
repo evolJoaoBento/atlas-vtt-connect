@@ -10,6 +10,8 @@
 export const MAX_AREA_LIGHTS = 32;
 /** The corners a square's or a line's outline may have on the wire; an outline with more is told as the box round it. */
 export const MAX_AREA_LIGHT_CORNERS = 12;
+/** The points one light's reach may have on the wire (as the cuts': `MAX_CUT_POINTS`); more is read as none, the light being drawn whole. */
+export const MAX_REACH_POINTS = 600;
 const MAX_ID = 128;
 /** The largest range, world pixels: a map's whole side is a few thousand. */
 const MAX_RANGE = 100_000;
@@ -39,6 +41,8 @@ export interface PlayerAreaLight {
   innerAngle?: number;
   /** The outline a square's or a line's light glows from: flat `x, y`, three corners at least. */
   area?: number[];
+  /** Where the light reaches past the walls that block it: flat `x, y` (a star-shaped outline round the light's own place), three corners at least; absent for a light drawn whole. */
+  reach?: number[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -47,6 +51,11 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 function readCorners(value: unknown): number[] | undefined {
   if (!Array.isArray(value) || value.length < 6 || value.length > MAX_AREA_LIGHT_CORNERS * 2 || value.length % 2 !== 0 || !value.every(finite)) return undefined;
+  return [...value];
+}
+
+function readReach(value: unknown): number[] | undefined {
+  if (!Array.isArray(value) || value.length < 6 || value.length > MAX_REACH_POINTS * 2 || value.length % 2 !== 0 || !value.every(finite)) return undefined;
   return [...value];
 }
 
@@ -61,6 +70,8 @@ function readLight(value: unknown): PlayerAreaLight | null {
     id, x, y, rotation, bright, dim, color: color.toLowerCase(), intensity,
     animation: typeof animation === 'string' && (AREA_LIGHT_ANIMATIONS as readonly string[]).includes(animation) ? animation as AreaLightAnimation : 'none',
   };
+  const reach = readReach(value.reach);
+  if (reach) light.reach = reach;
   if (value.darkness === true) {
     light.darkness = true;
     return light;
@@ -131,6 +142,9 @@ export function areaLightsFor(given: GivenAreaLights | null | undefined, lit: bo
       bright: dark ? 0 : Math.min(dim, round2(world(Math.max(0, e.bright)))), dim: round2(dim), color: e.color,
       intensity: finite(e.intensity) ? Math.max(0, e.intensity) : 1, animation: dark ? 'none' : e.animation,
     };
+    // A light an outline gives shines from its whole area, not one place: a reach from its middle would hide light that is there.
+    const reach = readReach(raw.reach);
+    if (reach && !(!dark && outlineOf(raw.area))) entry.reach = reach.map(round2);
     if (dark) entry.darkness = true;
     else {
       const area = outlineOf(raw.area);

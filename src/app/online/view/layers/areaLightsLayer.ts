@@ -47,6 +47,7 @@ export function drawOf(light: PlayerAreaLight, ms: number, steady: boolean): Lig
     angle: light.angle !== undefined ? light.angle * DEGREE : 0,
     inner: light.innerAngle !== undefined ? light.innerAngle * DEGREE : -1,
     outline: light.area ?? [],
+    ...(light.reach ? { reach: light.reach } : {}),
   };
 }
 

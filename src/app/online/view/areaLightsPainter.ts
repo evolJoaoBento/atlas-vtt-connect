@@ -26,6 +26,8 @@ export interface LightDraw {
   inner: number;
   /** An outline: flat x, y; empty for a light from a point. */
   outline: readonly number[];
+  /** Where the light reaches past walls that block it: flat x, y round the light's place; empty for none (the light is drawn whole). */
+  reach?: readonly number[];
 }
 
 /** One picture of the lights: the world area it covers, the size it is drawn at, and every light in it, lights before darknesses. */
@@ -69,6 +71,7 @@ uniform vec4 uLight;   // x, y, bright, dim
 uniform vec4 uTint;    // rgb, intensity
 uniform vec4 uBeam;    // facing, angle, inner (negative: none), darkness rim
 uniform vec2 uKind;    // darkness (1), corners
+uniform float uMask;   // 1: only mark where the light reaches (no colour)
 uniform vec2 uCorner[${MAX_CORNERS}];
 const float PI = 3.14159265;
 float fadeOf(float u) {
@@ -91,6 +94,7 @@ float outlineDistance(vec2 p, int n) {
   return inside ? 0.0 : best;
 }
 void main() {
+  if (uMask > 0.5) { finalColor = vec4(0.0); return; }
   float bright = uLight.z;
   float dim = uLight.w;
   int corners = int(uKind.y);
@@ -128,7 +132,7 @@ void main() {
   finalColor = vec4(uTint.rgb * a, a);
 }`;
 
-const UNIFORMS = ['uArea', 'uBox', 'uLight', 'uTint', 'uBeam', 'uKind', 'uCorner'] as const;
+const UNIFORMS = ['uArea', 'uBox', 'uLight', 'uTint', 'uBeam', 'uKind', 'uCorner', 'uMask'] as const;
 type Where = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
 /**
@@ -140,7 +144,7 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
   let gl: WebGL2RenderingContext | null;
   try {
     canvas = makeCanvas();
-    gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+    gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: true, preserveDrawingBuffer: true });
   } catch {
     return null;
   }
@@ -210,6 +214,37 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
   }
 
   const corners = new Float32Array(MAX_CORNERS * 2);
+  let fan: WebGLBuffer | null = null;
+
+  /** Marks (in the stencil) where `light` reaches: a fan from the light's place over its reach polygon, which is star-shaped round it. */
+  function markReach(light: LightDraw, reach: readonly number[], uniforms: Where): void {
+    const n = Math.floor(reach.length / 2);
+    const data = new Float32Array((n + 2) * 2);
+    data[0] = light.x;
+    data[1] = light.y;
+    for (let i = 0; i < n * 2; i++) data[2 + i] = reach[i]!;
+    data[2 + n * 2] = reach[0]!;
+    data[3 + n * 2] = reach[1]!;
+    fan ??= context.createBuffer();
+    context.bindBuffer(context.ARRAY_BUFFER, fan);
+    context.bufferData(context.ARRAY_BUFFER, data, context.DYNAMIC_DRAW);
+    context.vertexAttribPointer(0, 2, context.FLOAT, false, 0, 0);
+    context.clear(context.STENCIL_BUFFER_BIT);
+    context.enable(context.STENCIL_TEST);
+    context.stencilFunc(context.ALWAYS, 1, 0xff);
+    context.stencilOp(context.KEEP, context.KEEP, context.REPLACE);
+    context.colorMask(false, false, false, false);
+    // The vertex shader places a corner at `box.xy + corner * box.zw`: the unit box leaves world positions as they are.
+    context.uniform4f(uniforms.uBox, 0, 0, 1, 1);
+    context.uniform1f(uniforms.uMask, 1);
+    context.drawArrays(context.TRIANGLE_FAN, 0, n + 2);
+    context.uniform1f(uniforms.uMask, 0);
+    context.colorMask(true, true, true, true);
+    context.stencilFunc(context.EQUAL, 1, 0xff);
+    context.stencilOp(context.KEEP, context.KEEP, context.KEEP);
+    context.bindBuffer(context.ARRAY_BUFFER, buffer);
+    context.vertexAttribPointer(0, 2, context.FLOAT, false, 0, 0);
+  }
 
   return {
     paint(paint: AreaLightsPaint): HTMLCanvasElement | null {
@@ -232,6 +267,9 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
       quad();
       context.uniform4f(uniforms.uArea, paint.area.x, paint.area.y, paint.area.width, paint.area.height);
       for (const light of paint.lights) {
+        const cut = light.reach !== undefined && light.reach.length >= 6;
+        if (cut) markReach(light, light.reach!, uniforms);
+        else context.disable(context.STENCIL_TEST);
         const n = Math.min(MAX_CORNERS, light.outline.length / 2);
         let x0 = light.x, y0 = light.y, x1 = light.x, y1 = light.y;
         if (n > 0) {
@@ -253,6 +291,7 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
         context.uniform2f(uniforms.uKind, light.darkness ? 1 : 0, n);
         context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
       }
+      context.disable(context.STENCIL_TEST);
       return surface;
     },
     dispose(): void {

@@ -150,6 +150,8 @@ export interface BoardLook {
   readonly areaLights?: ReadonlyArray<{
     id: string; x: number; y: number; rotation: number; area?: ReadonlyArray<{ x: number; y: number }>;
     emission: { bright: number; dim: number; color: string; intensity: number; animation: string; angle?: number; innerAngle?: number; darkness?: boolean };
+    /** Where the light reaches past walls that block it, flat `x, y`; absent from an older Tabletop or for a light no wall cuts. */
+    reach?: ReadonlyArray<number>;
   }>;
   /** The raised shapes on the level shown; absent for none, or from an older Tabletop. */
   readonly shapes?: ReadonlyArray<BoardShapeLook>;
