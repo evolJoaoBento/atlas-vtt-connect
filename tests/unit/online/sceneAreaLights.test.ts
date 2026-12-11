@@ -172,3 +172,28 @@ describe('where walls stop a light (reach)', () => {
     expect(by.o).not.toHaveProperty('reach');
   });
 });
+
+describe('where walls stop an outline light (reachRings)', () => {
+  const square = [0, 0, 70, 0, 70, 70, 0, 70];
+  const outer = [-50, -50, 120, -50, 120, 120, -50, 120];
+  const hole = [30, 30, 40, 30, 40, 40];
+  it('reads bounded rings on an outline light and drops bad ones, keeping the light', () => {
+    expect(readAreaLights([lamp({ area: square, reachRings: [outer, hole] })])![0]!.reachRings).toEqual([outer, hole]);
+    expect(readAreaLights([lamp({ area: square, reachRings: [outer, [1, 2, 3, 4]] })])![0]!.reachRings).toBeUndefined();
+    expect(readAreaLights([lamp({ area: square, reachRings: [] })])![0]!.reachRings).toBeUndefined();
+    expect(readAreaLights([lamp({ area: square, reachRings: Array.from({ length: 33 }, () => outer) })])![0]!.reachRings).toBeUndefined();
+    expect(readAreaLights([lamp({ area: square, reachRings: [Array.from({ length: 1202 }, () => 1)] })])![0]!.reachRings).toBeUndefined();
+    expect(readAreaLights([lamp({ area: square, reachRings: [[0, 0, 1, Number.NaN, 2, 2]] })])![0]!.reachRings).toBeUndefined();
+    const read = readAreaLights([lamp({ area: square, reachRings: [outer] })])![0]!;
+    expect(read.area).toEqual(square);
+    expect(readAreaLights([lamp({ reachRings: [outer] })])![0]).not.toHaveProperty('reachRings');
+  });
+  it('is told for an outline light alone; an older Tabletop gives none', () => {
+    const area = [{ x: 0, y: 0 }, { x: 70, y: 0 }, { x: 70, y: 70 }];
+    const told = areaLightsFor([given('s', {}, { area, reachRings: [outer] }), given('p', {}, { reachRings: [outer] }), given('o', {}, { area })], true, SCALE, () => true)!;
+    const by = Object.fromEntries(told.map((one) => [one.id, one]));
+    expect(by.s!.reachRings).toEqual([outer]);
+    expect(by.p).not.toHaveProperty('reachRings');
+    expect(by.o).not.toHaveProperty('reachRings');
+  });
+});

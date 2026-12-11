@@ -12,6 +12,8 @@ export const MAX_AREA_LIGHTS = 32;
 export const MAX_AREA_LIGHT_CORNERS = 12;
 /** The points one light's reach may have on the wire (as the cuts': `MAX_CUT_POINTS`); more is read as none, the light being drawn whole. */
 export const MAX_REACH_POINTS = 600;
+/** The rings a square's or a line's reach may have on the wire (their points count together against `MAX_REACH_POINTS`). */
+export const MAX_REACH_RINGS = 32;
 const MAX_ID = 128;
 /** The largest range, world pixels: a map's whole side is a few thousand. */
 const MAX_RANGE = 100_000;
@@ -43,6 +45,11 @@ export interface PlayerAreaLight {
   area?: number[];
   /** Where the light reaches past the walls that block it: flat `x, y` (a star-shaped outline round the light's own place), three corners at least; absent for a light drawn whole. */
   reach?: number[];
+  /**
+   * Where a square's or a line's light reaches past the walls that block it (Tabletop unions the area with what Atlas's rule traces from its
+   * outline): rings of flat `x, y`, read even-odd (a hole is a ring too); absent for a light drawn whole.
+   */
+  reachRings?: number[][];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -57,6 +64,16 @@ function readCorners(value: unknown): number[] | undefined {
 function readReach(value: unknown): number[] | undefined {
   if (!Array.isArray(value) || value.length < 6 || value.length > MAX_REACH_POINTS * 2 || value.length % 2 !== 0 || !value.every(finite)) return undefined;
   return [...value];
+}
+
+function readRings(value: unknown): number[][] | undefined {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_REACH_RINGS) return undefined;
+  let total = 0;
+  for (const ring of value) {
+    if (!Array.isArray(ring) || ring.length < 6 || ring.length % 2 !== 0 || !ring.every(finite)) return undefined;
+    total += ring.length / 2;
+  }
+  return total <= MAX_REACH_POINTS ? value.map((ring: number[]) => [...ring]) : undefined;
 }
 
 /** One light as the wire holds it; null for anything malformed (the others still read). */
@@ -79,6 +96,8 @@ function readLight(value: unknown): PlayerAreaLight | null {
   const area = readCorners(value.area);
   if (area) {
     light.area = area;
+    const rings = readRings(value.reachRings);
+    if (rings) light.reachRings = rings;
     return light;
   }
   if (finite(value.angle) && value.angle > 0 && value.angle < 360) {
@@ -148,7 +167,12 @@ export function areaLightsFor(given: GivenAreaLights | null | undefined, lit: bo
     if (dark) entry.darkness = true;
     else {
       const area = outlineOf(raw.area);
-      if (area) entry.area = area.map(round2);
+      if (area) {
+        entry.area = area.map(round2);
+        // Its reach is told by Tabletop as rings round the whole area (`reachRings`), the outline's own reach.
+        const rings = readRings(raw.reachRings);
+        if (rings) entry.reachRings = rings.map((ring) => ring.map(round2));
+      }
       else if (finite(e.angle) && e.angle > 0 && e.angle < 360) {
         entry.angle = e.angle;
         if (finite(e.innerAngle)) entry.innerAngle = e.innerAngle;

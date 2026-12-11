@@ -28,6 +28,8 @@ export interface LightDraw {
   outline: readonly number[];
   /** Where the light reaches past walls that block it: flat x, y round the light's place; empty for none (the light is drawn whole). */
   reach?: readonly number[];
+  /** Where an outline's light reaches past walls: rings of flat x, y, read even-odd; empty for none. */
+  rings?: ReadonlyArray<readonly number[]>;
 }
 
 /** One picture of the lights: the world area it covers, the size it is drawn at, and every light in it, lights before darknesses. */
@@ -246,6 +248,34 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
     context.vertexAttribPointer(0, 2, context.FLOAT, false, 0, 0);
   }
 
+  /** Marks (in the stencil's low bit) where an outline's light reaches: each ring a fan from its first corner, inverting, so overlaps read even-odd. */
+  function markRings(rings: ReadonlyArray<readonly number[]>, uniforms: Where): void {
+    fan ??= context.createBuffer();
+    context.bindBuffer(context.ARRAY_BUFFER, fan);
+    context.clear(context.STENCIL_BUFFER_BIT);
+    context.enable(context.STENCIL_TEST);
+    context.stencilFunc(context.ALWAYS, 1, 0xff);
+    context.stencilOp(context.KEEP, context.KEEP, context.INVERT);
+    context.stencilMask(0x01);
+    context.colorMask(false, false, false, false);
+    context.uniform4f(uniforms.uBox, 0, 0, 1, 1);
+    context.uniform1f(uniforms.uMask, 1);
+    for (const ring of rings) {
+      const n = Math.floor(ring.length / 2);
+      if (n < 3) continue;
+      context.bufferData(context.ARRAY_BUFFER, new Float32Array(ring.slice(0, n * 2)), context.DYNAMIC_DRAW);
+      context.vertexAttribPointer(0, 2, context.FLOAT, false, 0, 0);
+      context.drawArrays(context.TRIANGLE_FAN, 0, n);
+    }
+    context.uniform1f(uniforms.uMask, 0);
+    context.stencilMask(0xff);
+    context.colorMask(true, true, true, true);
+    context.stencilFunc(context.EQUAL, 1, 0x01);
+    context.stencilOp(context.KEEP, context.KEEP, context.KEEP);
+    context.bindBuffer(context.ARRAY_BUFFER, buffer);
+    context.vertexAttribPointer(0, 2, context.FLOAT, false, 0, 0);
+  }
+
   return {
     paint(paint: AreaLightsPaint): HTMLCanvasElement | null {
       if (disposed || lost || broken || context.isContextLost()) return null;
@@ -267,8 +297,8 @@ export function createAreaLightsPainter(makeCanvas: () => HTMLCanvasElement, onR
       quad();
       context.uniform4f(uniforms.uArea, paint.area.x, paint.area.y, paint.area.width, paint.area.height);
       for (const light of paint.lights) {
-        const cut = light.reach !== undefined && light.reach.length >= 6;
-        if (cut) markReach(light, light.reach!, uniforms);
+        if (light.rings !== undefined && light.rings.length > 0) markRings(light.rings, uniforms);
+        else if (light.reach !== undefined && light.reach.length >= 6) markReach(light, light.reach, uniforms);
         else context.disable(context.STENCIL_TEST);
         const n = Math.min(MAX_CORNERS, light.outline.length / 2);
         let x0 = light.x, y0 = light.y, x1 = light.x, y1 = light.y;
