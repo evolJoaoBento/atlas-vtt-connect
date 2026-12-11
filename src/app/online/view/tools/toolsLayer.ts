@@ -75,23 +75,25 @@ function drawTemplate(surface: ViewSurface, template: ShownTemplate, zoom: numbe
   const unit = zoom > 0 ? 1 / zoom : 1;
   const { start, end, color } = template;
   const outline = templateOutline(template, coneOpening);
+  // Atlas fades a measure in and out: everything of it takes its opacity.
+  const fade = typeof template.alpha === 'number' && Number.isFinite(template.alpha) ? Math.min(1, Math.max(0, template.alpha)) : 1;
   if (bodied) {
     // Its body lies under the fog.
   } else if (template.auraRings) {
     // An aura: Atlas's own shape around its token, its rings filled together.
-    surface.paths(template.auraRings, true, { fill: color, alpha: 0.18 });
-    surface.paths(template.auraRings, true, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 });
+    surface.paths(template.auraRings, true, { fill: color, alpha: 0.18 * fade });
+    surface.paths(template.auraRings, true, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 * fade });
   } else if (template.shape === 'circle') {
     const radius = Math.hypot(end.x - start.x, end.y - start.y);
-    surface.circle(start.x, start.y, radius, { fill: color, alpha: 0.18 });
-    surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 });
+    surface.circle(start.x, start.y, radius, { fill: color, alpha: 0.18 * fade });
+    surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 * fade });
   } else if (outline) {
-    surface.paths([outline], true, { fill: color, alpha: 0.18 });
-    surface.paths([outline], true, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 });
+    surface.paths([outline], true, { fill: color, alpha: 0.18 * fade });
+    surface.paths([outline], true, { stroke: color, lineWidth: 2 * unit, alpha: 0.8 * fade });
   } else {
-    surface.paths([[start, end]], false, { stroke: color, lineWidth: 6 * unit, alpha: 0.5, round: true });
+    surface.paths([[start, end]], false, { stroke: color, lineWidth: 6 * unit, alpha: 0.5 * fade, round: true });
   }
-  if (template.label) drawLabel(surface, template.label, templateLabelAt(template), zoom, dark);
+  if (template.label) drawLabel(surface, template.label, templateLabelAt(template), zoom, dark, fade);
 }
 
 /** One ring of a ping: a circle of constant screen size that grows and fades. */
@@ -155,17 +157,17 @@ export const MIN_LABEL_PX = 16;
  * `MIN_LABEL_PX` (Atlas's online `readableLabelFontSize`): a player's view, fitted to the whole map, sits where Atlas's
  * cap would shrink it to dots.
  */
-export function drawLabel(surface: ViewSurface, text: string, center: ScenePoint, zoom: number, dark: boolean): void {
+export function drawLabel(surface: ViewSurface, text: string, center: ScenePoint, zoom: number, dark: boolean, fade = 1): void {
   const size = Math.max(measureLabelFontSize(zoom), MIN_LABEL_PX / (zoom || 1));
   const font = `${size}px ${LABEL_FONT_FAMILY}`;
   const box = measureLabelBox(surface.measureText(text, font), size * LABEL_LINE_HEIGHT, center, zoom);
   const theme = dark ? MEASURE_LABEL_COLORS.dark : MEASURE_LABEL_COLORS.light;
-  surface.roundRect(box.x, box.y, box.width, box.height, box.radius, { fill: cssColor(theme.fill), alpha: MEASURE_LABEL_COLORS.fillAlpha });
+  surface.roundRect(box.x, box.y, box.width, box.height, box.radius, { fill: cssColor(theme.fill), alpha: MEASURE_LABEL_COLORS.fillAlpha * fade });
   surface.roundRect(box.x, box.y, box.width, box.height, box.radius, {
-    stroke: cssColor(theme.stroke), alpha: theme.strokeAlpha, lineWidth: box.strokeWidth,
+    stroke: cssColor(theme.stroke), alpha: theme.strokeAlpha * fade, lineWidth: box.strokeWidth,
   });
   // The text takes the outline's colour, as Atlas's (`drawMeasureLabel`).
-  surface.text(text, center.x, center.y, { font, color: cssColor(theme.stroke), align: 'center' });
+  surface.text(text, center.x, center.y, { font, color: cssColor(theme.stroke), align: 'center', ...(fade < 1 ? { alpha: fade } : {}) });
 }
 
 /** `head`: where the laser is held, its hot spot. */
