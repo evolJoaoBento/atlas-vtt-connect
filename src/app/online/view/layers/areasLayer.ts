@@ -10,7 +10,7 @@
  */
 import { readMeasureEffect } from '../../../../../packages/atlas-shared/src/index';
 import type { MapTemplate } from '../../tools/templates';
-import { templateOutline, templateRings } from '../../tools/templates';
+import { growOf, growPivot, templateOutline, templateRings } from '../../tools/templates';
 import type { PlayerCuts } from '../../scene/sceneCuts';
 import type { ScenePoint } from '../../scene/sceneTypes';
 import type { PlayerTools, ToolOverlay } from '../tools/PlayerTools';
@@ -36,37 +36,67 @@ export function lyingUnderFog(template: Pick<MapTemplate, 'kind' | 'ruler'>): bo
   return !template.ruler && (template.kind === 'area' || template.kind === 'spell');
 }
 
+/**
+ * Draws `template` with `draw`, grown as it says (`MapTemplate.grow`): in a frame scaled by its size about where it grows
+ * from, as Atlas scales a measure's whole view about its first point (`DrawnMeasure.place`), so its fill, outline, ruler,
+ * cut and label shrink and grow together. One at its own size is drawn as it is, with no frame.
+ */
+export function drawGrown(surface: ViewSurface, template: Pick<MapTemplate, 'start' | 'grow' | 'growAbout'>, draw: () => void): void {
+  const grow = growOf(template);
+  if (grow === null) {
+    draw();
+    return;
+  }
+  // The frame takes q to about + grow * (q - about): its origin at about * (1 - grow), scaled by grow.
+  const about = growPivot(template);
+  surface.push(about.x * (1 - grow), about.y * (1 - grow), 0, grow);
+  try {
+    draw();
+  } finally {
+    surface.pop();
+  }
+}
+
 /** The bodies of `templates` that lie under the fog: cut ones as the walls leave them, the others whole. The ones in `withEffect` are outlined only: their effect is drawn in the place of the fill. */
 export function drawBodies(surface: ViewSurface, templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, zoom: number, coneOpening: number, withEffect: ReadonlySet<string> = NO_IDS): void {
   const unit = zoom > 0 ? 1 / zoom : 1;
   for (const template of templates) {
     if (!lyingUnderFog(template)) continue;
-    const filled = !withEffect.has(template.id);
-    const fade = alphaOf(template);
-    let rings: ScenePoint[][] | null = null;
-    if (cuts && Object.hasOwn(cuts, template.id)) rings = cuts[template.id]!.map(pointsOf);
-    else if (template.auraRings) rings = template.auraRings;
-    else if (template.shape === 'circle') {
-      const { start, end, color } = template;
-      const radius = Math.hypot(end.x - start.x, end.y - start.y);
-      if (filled) surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA * fade });
-      surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
-      continue;
-    } else {
-      const outline = templateOutline(template, coneOpening);
-      if (outline) rings = [outline];
-      else {
-        surface.paths([[template.start, template.end]], false, { stroke: template.color, lineWidth: 6 * unit, alpha: 0.5 * fade, round: true });
-        continue;
-      }
-    }
-    if (rings.length === 0) continue;
-    if (filled) surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA * fade });
-    surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
+    // Its cut grows with it: the told outline is drawn in the same grown frame as the rest of it.
+    drawGrown(surface, template, () => drawBody(surface, template, cuts, unit, coneOpening, !withEffect.has(template.id)));
   }
 }
 
-/** The areas with a look this page draws, each to the rings its body has: a cut one as the walls leave it, an aura as it is placed, any other whole. */
+/** One area's body: filled (unless its effect stands in for the fill) and outlined, `unit` world units to a screen pixel. */
+function drawBody(surface: ViewSurface, template: ToolOverlay['templates'][number], cuts: PlayerCuts | null | undefined, unit: number, coneOpening: number, filled: boolean): void {
+  const fade = alphaOf(template);
+  let rings: ScenePoint[][] | null = null;
+  if (cuts && Object.hasOwn(cuts, template.id)) rings = cuts[template.id]!.map(pointsOf);
+  else if (template.auraRings) rings = template.auraRings;
+  else if (template.shape === 'circle') {
+    const { start, end, color } = template;
+    const radius = Math.hypot(end.x - start.x, end.y - start.y);
+    if (filled) surface.circle(start.x, start.y, radius, { fill: color, alpha: FILL_ALPHA * fade });
+    surface.circle(start.x, start.y, radius, { stroke: color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
+    return;
+  } else {
+    const outline = templateOutline(template, coneOpening);
+    if (outline) rings = [outline];
+    else {
+      surface.paths([[template.start, template.end]], false, { stroke: template.color, lineWidth: 6 * unit, alpha: 0.5 * fade, round: true });
+      return;
+    }
+  }
+  if (rings.length === 0) return;
+  if (filled) surface.paths(rings, true, { fill: template.color, alpha: FILL_ALPHA * fade });
+  surface.paths(rings, true, { stroke: template.color, lineWidth: STROKE_WIDTH * unit, alpha: STROKE_ALPHA * fade });
+}
+
+/**
+ * The areas with a look this page draws, each to the rings its body has: a cut one as the walls leave it, an aura as it is
+ * placed, any other whole. A look is drawn at the area's own size while the area grows in or out (`MapTemplate.grow`):
+ * its shape is built once and kept, and rebuilding it every frame of a 220 ms growth would cost more than it shows.
+ */
 export function effectAreas(templates: ToolOverlay['templates'], cuts: PlayerCuts | null | undefined, coneOpening: number): EffectArea[] {
   const areas: EffectArea[] = [];
   for (const template of templates) {

@@ -19,6 +19,7 @@ import { laserColor, swatchLaserColor } from '../../tools/laserColors';
 import type { PlayerLaser } from '../../tools/toolMessages';
 import { PingModel, type PingRing, type PlayerPing } from '../../tools/pings';
 import { MeasureFades } from './measureFades';
+import { prefersReducedMotion } from '../motion';
 import { templateContains, templateSpan, type MapTemplate, type TemplateShape } from '../../tools/templates';
 import type { ScreenPoint } from '../camera';
 import type { TokenMoves } from '../TokenMoves';
@@ -74,6 +75,8 @@ export interface PlayerToolsOptions {
   laserSize?: number | null;
   /** The tool, the shape, or what the tools draw changed. */
   onChange(): void;
+  /** Whether the viewer asked for less motion: the measures then fade without growing. The page's media query when absent. */
+  reducedMotion?(): boolean;
 }
 
 /** A laser size within Atlas's bounds. */
@@ -106,8 +109,8 @@ export class PlayerTools implements TokenGrab {
   private readonly pings = new PingModel();
   /** The scene's lasting templates, as the GM last sent them. */
   private templates: MapTemplate[] = [];
-  /** The templates' fade in and out as Atlas's measures have. */
-  private readonly fades = new MeasureFades();
+  /** The templates' fade and growth in and out as Atlas's measures have. */
+  private readonly fades: MeasureFades;
   /** The template being dragged out. */
   private draft: { start: ScenePoint; end: ScenePoint } | null = null;
   /** The tool whose press is in progress: it gets the moves and the release. */
@@ -115,6 +118,7 @@ export class PlayerTools implements TokenGrab {
   private connected = false;
 
   constructor(private readonly options: PlayerToolsOptions) {
+    this.fades = new MeasureFades(() => options.reducedMotion?.() ?? prefersReducedMotion());
     this.pickedColor = swatchLaserColor(options.laserColor);
     this.pickedSize = clampSize(options.laserSize ?? DEFAULT_LASER_POINTER_SETTINGS.size);
     this.ruler = new DragRulerTool(() => options.onChange());

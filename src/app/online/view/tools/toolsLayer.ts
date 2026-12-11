@@ -22,7 +22,7 @@ import type { MeasureOverlay } from './MeasureTool';
 import type { PlayerTools, ShownTemplate, ToolOverlay } from './PlayerTools';
 import { ringRadius, type PingRing } from '../../tools/pings';
 import { templateLabelAt, templateOutline } from '../../tools/templates';
-import { lyingUnderFog } from '../layers/areasLayer';
+import { drawGrown, lyingUnderFog } from '../layers/areasLayer';
 
 /** The join page's accent (`--accent` in `style.css`), standing in for the GM's Obsidian accent. */
 export const MEASURE_ACCENT = '#7c5cff';
@@ -62,7 +62,8 @@ export function drawTools(surface: ViewSurface, overlay: ToolOverlay, zoom: numb
     if (middle) drawLabel(surface, ruler.label, middle, zoom, dark);
   }
   // The GM's kept areas have their bodies under the fog (`areasLayer.ts`): only their size is told here.
-  for (const template of overlay.templates) drawTemplate(surface, template, zoom, overlay.coneOpening, dark, lyingUnderFog(template));
+  // A measure growing in or out (`MapTemplate.grow`) is drawn, label and all, in a frame scaled about where it starts.
+  for (const template of overlay.templates) drawGrown(surface, template, () => drawTemplate(surface, template, zoom, overlay.coneOpening, dark, lyingUnderFog(template)));
   for (const laser of overlay.lasers) drawLaser(surface, laser.trail, laser.head, laser.color, zoom, pixel, laser.size);
   for (const ring of overlay.pings) drawPingRing(surface, ring, zoom);
 }
