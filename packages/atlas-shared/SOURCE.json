@@ -1,7 +1,7 @@
 {
   "repository": "atlas-vtt/atlas-vtt",
-  "tag": "0.22.0",
-  "commit": "6f26103d6d3f6ef6de4ec06245cb4402c9a5cfc5",
+  "tag": "0.23.0",
+  "commit": "4c6ab762fdd57d02a880da7cbd443dd3c24715e2",
   "files": {
     "src/app/annotations/annotationFit.ts": "8ea3b5221956f77a60d4d5a99f795a02ba6c8f9c7474e7767198d36b6fdc8774",
     "src/app/annotations/annotationList.ts": "b4157a569ba0d8fe4c98802bf34157be1b6628b811db76679d81d53c24d5cac7",
@@ -97,7 +97,7 @@
     "src/app/types/pinIcons.ts": "7bb3d2cc7acb3247ffdb64aa99293b24a5e4973e6485f925049cf0b5ba2fd1d0",
     "src/app/types/sceneLevelTypes.ts": "fba694d6ee48ecf0f2e39fb88c40ffcc4080a2425d604207f56da041a0f6a2d3",
     "src/app/types/widgetIcons.ts": "3bb52ec1e3381e6334413f4c664ef9e14e097bfbcdc1c1cc1b92418d946a108f",
-    "src/app/utils/guards.ts": "af78063eb349833a8a26a5fb34c8627342a914278089bc999d92a57b97df362a",
+    "src/app/utils/guards.ts": "db669f894abf058072d7e49422da1adeabb2ead71de8e84c76501f4aa5e003f4",
     "src/app/utils/hexColor.ts": "dba01c8dbf894a30193ec6e34908dfca2909e64189264e5dc40d97fdf52d5b4f"
   },
   "stubs": {
